@@ -351,3 +351,58 @@ async def test_registration_cannot_claim_a_passwordless_guest_without_identity_p
     )
     assert verified_login.status_code == 200
     assert verified_login.json()["user_id"] == guest.id
+
+
+@pytest.mark.asyncio
+async def test_checkout_quote_is_owner_scoped_and_rejects_stale_total(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    product = await _create_product(db_session)
+    session_id = "guest-quote"
+    assert (await client.post(
+        f"/api/v1/orders/cart/items?session_id={session_id}",
+        json={"product_id": product.id, "quantity": 1},
+    )).status_code == 200
+    quote_path = "/api/v1/orders/checkout/quote"
+    other = await client.get(f"{quote_path}?governorate=Cairo&session_id=other-guest")
+    assert other.status_code == 404
+    quote = await client.get(f"{quote_path}?governorate=Cairo&session_id={session_id}")
+    assert quote.status_code == 200
+    assert quote.json() == {
+        "amount_subtotal": "6000.00",
+        "amount_shipping": "150.00",
+        "amount_tax": "861.00",
+        "amount_total": "7011.00",
+        "currency": "EGP",
+    }
+    assert await db_session.scalar(select(func.count(SaleOrder.id))) == 0
+    payload = {
+        "customer_name": "Guest Quote",
+        "customer_email": "quote.buyer@example.com",
+        "customer_mobile": "+201012345678",
+        "shipping_address": "15 Cairo Street",
+        "shipping_governorate": "Cairo",
+        "payment_method": "cod",
+        "expected_total": "7011.00",
+    }
+    product.list_price = Decimal("6100.00")
+    await db_session.flush()
+    checkout_path = f"/api/v1/orders/checkout?session_id={session_id}"
+    stale = await client.post(checkout_path, json=payload)
+    assert stale.status_code == 409
+    assert await db_session.scalar(select(func.count(SaleOrder.id))) == 0
+    assert await db_session.scalar(select(func.count(Partner.id))) == 0
+    await db_session.refresh(product)
+    assert product.stock_qty == 4
+
+    updated = await client.get(f"{quote_path}?governorate=Cairo&session_id={session_id}")
+    assert updated.status_code == 200
+    payload["expected_total"] = updated.json()["amount_total"]
+    placed = await client.post(checkout_path, json=payload)
+    assert placed.status_code == 201
+    assert placed.json()["order"]["amount_total"] == payload["expected_total"]
+    duplicate = await client.post(checkout_path, json=payload)
+    assert duplicate.status_code == 404
+    assert await db_session.scalar(select(func.count(SaleOrder.id))) == 1
+    await db_session.refresh(product)
+    assert product.stock_qty == 3

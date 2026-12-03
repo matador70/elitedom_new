@@ -33,6 +33,7 @@ from app.modules.orders.schemas import (
     AddToCartRequest,
     CartItemSchema,
     CartSchema,
+    CheckoutQuoteResponse,
     CheckoutRequest,
     CheckoutResponse,
     SaleOrderResponse,
@@ -151,7 +152,7 @@ class OrderService:
         if product.stock_qty < request.quantity and not product.is_dropship_enabled:
             raise InsufficientStockError(product.sku, request.quantity, product.stock_qty)
 
-        cart = await self._find_cart(partner_id, session_id)
+        cart = await self._find_cart(partner_id, session_id, lock=True)
         if not cart:
             cart = Cart(
                 partner_id=partner_id,
@@ -187,7 +188,7 @@ class OrderService:
     ) -> CartSchema:
         """Update an item only when it belongs to the caller's cart owner."""
         self._require_cart_owner(partner_id=partner_id, session_id=session_id)
-        cart = await self._find_cart(partner_id, session_id)
+        cart = await self._find_cart(partner_id, session_id, lock=True)
         if not cart:
             raise ResourceNotFoundError("Cart", self._cart_identifier(partner_id, session_id))
 
@@ -215,7 +216,7 @@ class OrderService:
     ) -> CartSchema:
         """Remove an item only when it belongs to the caller's cart owner."""
         self._require_cart_owner(partner_id=partner_id, session_id=session_id)
-        cart = await self._find_cart(partner_id, session_id)
+        cart = await self._find_cart(partner_id, session_id, lock=True)
         if not cart:
             raise ResourceNotFoundError("Cart", self._cart_identifier(partner_id, session_id))
 
@@ -228,7 +229,8 @@ class OrderService:
         return await self.get_cart(partner_id, session_id)
 
     async def _find_cart(
-        self, partner_id: Optional[int] = None, session_id: Optional[str] = None
+        self, partner_id: Optional[int] = None, session_id: Optional[str] = None,
+        *, lock: bool = False,
     ) -> Optional[Cart]:
         """Query an active cart without crossing user/session ownership boundaries."""
         query = (
@@ -246,6 +248,8 @@ class OrderService:
             )
         else:
             return None
+        if lock:
+            query = query.with_for_update()
         res = await self.db.execute(query.order_by(Cart.id.desc()).limit(1))
         return res.scalars().first()
 
@@ -282,6 +286,62 @@ class OrderService:
 
     # ── Checkout Orchestration ───────────────────────────────────────────────
 
+    @staticmethod
+    def _cart_pricing(
+        cart: Cart, products_by_id: dict[int, ProductTemplate]
+    ) -> tuple[Decimal, dict[int, int], bool]:
+        subtotal = Decimal("0.00")
+        is_dropship_order = False
+        requested_quantities: dict[int, int] = {}
+        for item in cart.items:
+            prod = products_by_id.get(item.product_id)
+            if not prod or not prod.is_active:
+                raise ResourceNotFoundError("Product", item.product_id)
+            requested_quantities[item.product_id] = (
+                requested_quantities.get(item.product_id, 0) + item.quantity
+            )
+            if prod.is_dropship_enabled:
+                is_dropship_order = True
+            subtotal += prod.list_price * item.quantity
+
+        for product_id, quantity in requested_quantities.items():
+            prod = products_by_id[product_id]
+            if prod.stock_qty < quantity and not prod.is_dropship_enabled:
+                raise InsufficientStockError(prod.sku, quantity, prod.stock_qty)
+
+        return subtotal, requested_quantities, is_dropship_order
+
+    @staticmethod
+    def _calculate_quote(subtotal: Decimal, governorate: str) -> CheckoutQuoteResponse:
+        shipping_fee = GOVERNORATE_SHIPPING_RATES.get(
+            governorate, DEFAULT_SHIPPING_RATE
+        )
+        tax = ((subtotal + shipping_fee) * Decimal("0.14")).quantize(
+            MONEY_QUANTUM, rounding=ROUND_HALF_UP
+        )
+        total = (subtotal + shipping_fee + tax).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP)
+
+        return CheckoutQuoteResponse(
+            amount_subtotal=subtotal,
+            amount_shipping=shipping_fee,
+            amount_tax=tax,
+            amount_total=total,
+            currency="EGP",
+        )
+
+    async def checkout_quote(
+        self, governorate: str, partner_id: Optional[int] = None,
+        session_id: Optional[str] = None,
+    ) -> CheckoutQuoteResponse:
+        """Read the owner's cart and return server-calculated totals without mutation."""
+        self._require_cart_owner(partner_id=partner_id, session_id=session_id)
+        cart = await self._find_cart(partner_id, session_id)
+        if not cart or not cart.items:
+            raise ResourceNotFoundError("Cart", self._cart_identifier(partner_id, session_id))
+        products_by_id = await self._products_by_id(cart.items)
+        subtotal, _, _ = self._cart_pricing(cart, products_by_id)
+        return self._calculate_quote(subtotal, governorate)
+
     async def checkout(
         self,
         request: CheckoutRequest,
@@ -307,14 +367,23 @@ class OrderService:
                     detail="A non-empty session_id is required for guest checkout.",
                 )
             self._require_guest_contact_details(request)
-            cart = await self._find_cart(session_id=session_id)
+            cart = await self._find_cart(session_id=session_id, lock=True)
             cart_identifier: str | int = session_id
         else:
-            cart = await self._find_cart(partner_id=partner_id)
+            cart = await self._find_cart(partner_id=partner_id, lock=True)
             cart_identifier = partner_id
 
         if not cart or not cart.items:
             raise ResourceNotFoundError("Cart", cart_identifier)
+
+        products_by_id = await self._products_by_id(cart.items)
+        subtotal, requested_quantities, is_dropship_order = self._cart_pricing(
+            cart, products_by_id
+        )
+        quote = self._calculate_quote(subtotal, request.shipping_governorate)
+        shipping_fee, tax, total = quote.amount_shipping, quote.amount_tax, quote.amount_total
+        if request.expected_total is not None and request.expected_total != total:
+            raise ResourceConflictError("Checkout total changed. Review the updated quote.")
 
         if is_guest_checkout:
             order_partner = await self._get_or_create_guest_partner(request)
@@ -344,35 +413,6 @@ class OrderService:
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                     detail="A billing mobile number is required for electronic payment.",
                 )
-
-        products_by_id = await self._products_by_id(cart.items)
-
-        subtotal = Decimal("0.00")
-        is_dropship_order = False
-        requested_quantities: dict[int, int] = {}
-        for item in cart.items:
-            prod = products_by_id.get(item.product_id)
-            if not prod or not prod.is_active:
-                raise ResourceNotFoundError("Product", item.product_id)
-            requested_quantities[item.product_id] = (
-                requested_quantities.get(item.product_id, 0) + item.quantity
-            )
-            if prod.is_dropship_enabled:
-                is_dropship_order = True
-            subtotal += prod.list_price * item.quantity
-
-        for product_id, quantity in requested_quantities.items():
-            prod = products_by_id[product_id]
-            if prod.stock_qty < quantity and not prod.is_dropship_enabled:
-                raise InsufficientStockError(prod.sku, quantity, prod.stock_qty)
-
-        shipping_fee = GOVERNORATE_SHIPPING_RATES.get(
-            request.shipping_governorate, DEFAULT_SHIPPING_RATE
-        )
-        tax = ((subtotal + shipping_fee) * Decimal("0.14")).quantize(
-            MONEY_QUANTUM, rounding=ROUND_HALF_UP
-        )
-        total = (subtotal + shipping_fee + tax).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP)
 
         order_number = f"SO-{datetime.now(UTC):%Y}-{uuid4().hex[:6].upper()}"
         currency = (
@@ -548,7 +588,7 @@ class OrderService:
         requested_quantities: dict[int, int],
     ) -> None:
         """Reserve non-dropship stock with conditional, atomic decrements."""
-        for product_id, quantity in requested_quantities.items():
+        for product_id, quantity in sorted(requested_quantities.items()):
             product = products_by_id[product_id]
             if product.is_dropship_enabled:
                 continue

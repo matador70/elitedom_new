@@ -7,7 +7,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -207,6 +207,19 @@ async def remove_from_cart(
     return result
 
 
+@router.get("/checkout/quote")
+async def checkout_quote(
+    governorate: str = Query(..., min_length=1, max_length=64),
+    session_id: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+    current_user: Optional[dict] = Depends(_get_optional_current_user),
+):
+    partner_id, guest_session_id = _cart_owner(current_user, session_id)
+    return await OrderService(db).checkout_quote(
+        governorate, partner_id=partner_id, session_id=guest_session_id
+    )
+
+
 @router.post("/checkout", status_code=201)
 async def checkout(
     request: CheckoutRequest,
@@ -250,12 +263,12 @@ async def list_orders(
     if status:
         query = query.where(SaleOrder.state == status)
 
-    count_query = select(SaleOrder.id)
+    count_query = select(func.count(SaleOrder.id))
     if not may_view_all:
         count_query = count_query.where(SaleOrder.partner_id == current_user["user_id"])
     if status:
         count_query = count_query.where(SaleOrder.state == status)
-    total_count = len((await db.execute(count_query)).scalars().all())
+    total_count = int((await db.scalar(count_query)) or 0)
     query = query.offset((page - 1) * limit).limit(limit)
     orders = (await db.execute(query)).scalars().all()
     return {

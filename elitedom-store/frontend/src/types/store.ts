@@ -66,6 +66,7 @@ export type CheckoutDetails = {
   paymentMethod: "credit_card" | "cash_on_delivery" | "mobile_wallet";
   notes?: string;
   useLoyaltyPoints: boolean;
+  expectedTotal?: string;
 };
 
 export type CheckoutResult = {

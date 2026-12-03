@@ -18,6 +18,39 @@ function checkoutPath(guestSessionId: string | null | undefined, session?: Custo
     : "/orders/checkout";
 }
 
+export type CheckoutQuote = {
+  amount_subtotal: string;
+  amount_shipping: string;
+  amount_tax: string;
+  amount_total: string;
+  currency: string;
+};
+
+export async function fetchCheckoutQuote(
+  governorate: string,
+  session?: CustomerSession | null,
+  guestSessionId?: string | null,
+  signal?: AbortSignal,
+): Promise<CheckoutQuote> {
+  const params = new URLSearchParams({ governorate });
+  if (!session && guestSessionId) params.set("session_id", guestSessionId);
+  const response = await fetch(`${clientEnv.apiUrl}/orders/checkout/quote?${params}`, {
+    credentials: "include",
+    cache: "no-store",
+    signal,
+    headers: {
+      Accept: "application/json",
+      ...(session ? { Authorization: `Bearer ${session.accessToken}` } : {}),
+    },
+  });
+  if (!response.ok) throw new ApiError("Could not calculate checkout totals.", response.status);
+  const quote = await response.json() as CheckoutQuote;
+  if (quote.currency !== "EGP" || ![quote.amount_subtotal, quote.amount_shipping, quote.amount_tax, quote.amount_total].every(
+    (value) => typeof value === "string" && /^\d+(\.\d{1,2})?$/.test(value),
+  )) throw new ApiError("Invalid checkout quote.", 502);
+  return quote;
+}
+
 export async function submitRoutedCheckout(
   details: CheckoutDetails,
   session?: CustomerSession | null,
@@ -49,6 +82,7 @@ export async function submitRoutedCheckout(
         shipping_governorate: details.governorate,
         payment_method: paymentMethod,
         use_loyalty_points: details.useLoyaltyPoints,
+        expected_total: details.expectedTotal,
         notes: details.notes || null,
       }),
     });
