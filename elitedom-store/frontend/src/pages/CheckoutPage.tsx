@@ -12,6 +12,7 @@ import type { CheckoutDetails, CheckoutResult } from "@/types/store";
 import "@/styles/checkout.css";
 
 type PaymentChoice = "card" | "wallet" | "cod";
+const electronicPaymentsEnabled = import.meta.env.VITE_ELECTRONIC_PAYMENTS_ENABLED === "true";
 type SubmitState =
   | { status: "idle" }
   | { status: "submitting" }
@@ -92,7 +93,7 @@ export function CheckoutPage() {
   const [snapshot, setSnapshot] = useState<GuestCartSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
-  const [payment, setPayment] = useState<PaymentChoice>("card");
+  const [payment, setPayment] = useState<PaymentChoice>("cod");
   const [submitState, setSubmitState] = useState<SubmitState>({ status: "idle" });
   const text = copy[locale];
 
@@ -204,8 +205,10 @@ export function CheckoutPage() {
                 <section className="el-checkout-panel el-checkout-payment">
                   <PanelHeading number="02" title={text.payment} /><p className="el-checkout-panel__hint">{text.choosePayment}</p>
                   <div className="el-payment-methods">
-                    <PaymentMethod active={payment === "card"} icon="payment" meta={text.cardMeta} onSelect={() => setPayment("card")} title={text.card} />
-                    <PaymentMethod active={payment === "wallet"} icon="wallet" meta={text.walletMeta} onSelect={() => setPayment("wallet")} title={text.wallet} />
+                    {electronicPaymentsEnabled ? <>
+                      <PaymentMethod active={payment === "card"} icon="payment" meta={text.cardMeta} onSelect={() => setPayment("card")} title={text.card} />
+                      <PaymentMethod active={payment === "wallet"} icon="wallet" meta={text.walletMeta} onSelect={() => setPayment("wallet")} title={text.wallet} />
+                    </> : null}
                     <PaymentMethod active={payment === "cod"} icon="cash" meta={text.codMeta} onSelect={() => setPayment("cod")} title={text.cod} />
                   </div>
                 </section>

@@ -1,20 +1,18 @@
 # ELITEDOM — Commercial Launch Edition
 
-Independent commercial launch track for the Egyptian B2C store. The engineering R&D and ULTIMATE track remains in [elitedom-commerce-platform](https://github.com/mhmdwaelanwr/elitedom-commerce-platform).
+Independent Egyptian B2C commercial launch track, extracted from [ELITEDOM Commerce Platform](https://github.com/mhmdwaelanwr/elitedom-commerce-platform). ULTIMATE engineering R&D stays upstream.
 
-## Scope
+The imported runtime preserves React/Vite/TypeScript, FastAPI, PostgreSQL, Redis/Celery, Odoo 17, migrations, tests, and original licensing. The initial baseline is upstream commit b30ca86ed0e8477245a205607673dea179333410.
 
-Launch the smallest dependable store that can accept, fulfill and reconcile real orders. Keep the existing React/Vite, FastAPI, PostgreSQL, Redis/Celery and Odoo connector architecture. Prioritize catalog, product detail, cart, guest checkout, cash on delivery, inventory, shipping, supplier operations, staff access, returns/warranty and order reconciliation. Defer optional payment providers, B2B expansion, loyalty and other nonessential integrations until validated.
+## Launch focus
+Catalog, product detail, cart, guest checkout, cash on delivery, inventory, fulfillment, supplier operations, staff security, warranty and reconciliation. Electronic payment UI is opt-in; backend Paymob remains disabled by default. Optional functionality remains in the codebase pending deliberate scope controls.
 
-Do not remove security controls, migrations, tests or audit trails. No production credentials, customer information, supplier terms or financial records belong in this public repository.
+## Start
+```bash
+cd elitedom-store
+cp .env.example .env
+make dev
+```
+Development is not production. Never commit real credentials or use demo data as real inventory.
 
-## Bootstrap status
-
-This repository is being initialized from a pinned upstream source revision; this README alone is not an executable store. See the import workflow and commercial launch profile when present. A copied source baseline is not a production-approved release.
-
-Upstream source: https://github.com/mhmdwaelanwr/elitedom-commerce-platform  
-Baseline commit: b30ca86ed0e8477245a205607673dea179333410
-
-## Release acceptance
-
-A commercial release requires a verified COD order, correct stock decrement and cancellation recovery, staff MFA/RBAC, shipping and settlement workflow, real inventory reconciliation, HTTPS, backups/restoration and operational monitoring. Optional integrations must stay disabled unless configured and tested.
+See [commercial launch runbook](docs/COMMERCIAL_LAUNCH.md), [runtime guide](elitedom-store/README.md), [license](LICENSE) and [notices](NOTICE). Independent CI is required; production still needs verified provider/ERP acceptance as applicable, actual order fulfillment, HTTPS, monitoring, and backup/restore. Upstream release/deployment workflows are archived as references, not activated automatically.
