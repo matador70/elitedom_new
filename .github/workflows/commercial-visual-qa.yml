@@ -1,0 +1,99 @@
+name: Commercial storefront visual QA
+on:
+  pull_request:
+    paths:
+      - 'elitedom-store/frontend/**'
+      - '.github/workflows/commercial-visual-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: elitedom-store/frontend
+    env:
+      PAGES_BASE: /elitedom-NEW/
+      VITE_API_URL: https://preview-api.invalid/api/v1
+      VITE_SITE_URL: https://mhmdwaelanwr.github.io/elitedom-NEW/
+      VITE_DEMO_CATALOG_FALLBACK: 'true'
+      VITE_ELECTRONIC_PAYMENTS_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify
+      - run: node scripts/prepare-pages-preview.mjs
+      - run: npm run build -- --base="$PAGES_BASE"
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise storefront and capture visual evidence
+        run: |
+          set -eu
+          npm run preview -- --host 127.0.0.1 >/tmp/elitedom-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/elitedom-NEW/ >/dev/null && break; sleep 1; done
+          mkdir -p visual-evidence
+          node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          import { writeFile } from "node:fs/promises";
+          import { chromium } from "playwright";
+          const base = "http://127.0.0.1:3000/elitedom-NEW/";
+          const browser = await chromium.launch({ headless: true });
+          const failures = [];
+          try {
+            for (const [width,height] of [[360,800],[390,844],[430,932],[768,1024],[1440,1000]]) {
+              for (const locale of ["en","ar"]) for (const theme of ["dark","light"]) {
+                const name = [width,locale,theme].join("-");
+                const page = await browser.newPage({viewport:{width,height}});
+                const errors = [];
+                page.on("pageerror",error=>errors.push(error.message));
+                await page.addInitScript(({locale,theme})=>{
+                  localStorage.setItem("elitedom-locale",locale);
+                  localStorage.setItem("elitedom-theme",theme);
+                },{locale,theme});
+                try {
+                  await page.goto(base,{waitUntil:"domcontentloaded"});
+                  const cards=page.locator(".el-product-rail .el-commercial-card");
+                  await cards.first().waitFor({state:"visible",timeout:10000});
+                  await page.screenshot({path:"visual-evidence/home-"+name+".png",fullPage:true,animations:"disabled"});
+                  assert.equal(await page.locator("html").getAttribute("dir"),locale==="ar"?"rtl":"ltr");
+                  assert.equal(await page.locator("html").getAttribute("data-theme"),theme);
+                  assert.ok(await cards.count()>=3);
+                  for(const card of await cards.all()) {
+                    assert.ok(await card.isVisible(),"Hidden product");
+                    assert.ok(await card.locator(".el-product-card__cta").isVisible(),"Hidden CTA");
+                  }
+                  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Home overflow");
+                  await page.locator(".el-commercial-search input").fill("Havit");
+                  await page.locator(".el-commercial-search button").click();
+                  await page.waitForURL(/#\/catalog\?q=Havit/,{timeout:10000});
+                  await page.locator(".el-catalog-grid .el-commercial-card").first().waitFor({state:"visible",timeout:10000});
+                  await page.screenshot({path:"visual-evidence/catalog-"+name+".png",fullPage:true,animations:"disabled"});
+                  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Catalogue overflow");
+                  await page.locator(".el-catalog-grid .el-commercial-card h3 a").first().click();
+                  await page.waitForURL(/#\/products\//,{timeout:10000});
+                  await page.locator(".el-pdp-purchase h1").waitFor({state:"visible",timeout:10000});
+                  await page.screenshot({path:"visual-evidence/product-"+name+".png",fullPage:true,animations:"disabled"});
+                  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Product overflow");
+                  assert.deepEqual(errors,[]);
+                } catch(error) {
+                  failures.push(name+": "+String(error));
+                  await page.screenshot({path:"visual-evidence/failure-"+name+".png",fullPage:true}).catch(()=>{});
+                } finally {await page.close();}
+              }
+            }
+          } finally {await browser.close();}
+          await writeFile("visual-evidence/result.json",JSON.stringify({sha:process.env.GITHUB_SHA,failures},null,2));
+          assert.deepEqual(failures,[]);
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commercial-v2-visual-evidence
+          path: elitedom-store/frontend/visual-evidence/
+          if-no-files-found: warn
+          retention-days: 7
