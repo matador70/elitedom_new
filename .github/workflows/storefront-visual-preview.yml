@@ -1,0 +1,61 @@
+name: Storefront visual preview
+on:
+  push:
+    branches: [preview/storefront-visual]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: elitedom-store/frontend
+    env:
+      VITE_API_URL: http://127.0.0.1:8000/api/v1
+      VITE_SITE_URL: http://127.0.0.1:3000
+      VITE_DEMO_CATALOG_FALLBACK: 'true'
+      VITE_ELECTRONIC_PAYMENTS_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Capture real React build with demo catalogue
+        run: |
+          set -eu
+          npm run preview -- --host 127.0.0.1 > /tmp/elitedom-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break; sleep 1; done
+          mkdir -p preview-screenshots
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          for (const [name, width, height, locale, theme] of [
+            ['home-desktop-en-dark',1440,1000,'en','dark'],
+            ['home-desktop-ar-light',1440,1000,'ar','light'],
+            ['home-mobile-ar-dark',390,844,'ar','dark'],
+            ['catalog-desktop-en-dark',1440,1000,'en','dark']
+          ]) {
+            const page = await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+            await page.addInitScript(({locale,theme}) => {
+              localStorage.setItem('elitedom-locale',locale);
+              localStorage.setItem('elitedom-theme',theme);
+            }, {locale,theme});
+            await page.goto('http://127.0.0.1:3000/'+(name.startsWith('catalog')?'catalog':''),{waitUntil:'domcontentloaded'});
+            await page.locator('h1').first().waitFor({state:'visible'});
+            await page.waitForTimeout(2500);
+            await page.screenshot({path:'preview-screenshots/'+name+'.png',fullPage:true,animations:'disabled'});
+            await page.close();
+          }
+          await browser.close();
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elitedom-storefront-visual-preview
+          path: elitedom-store/frontend/preview-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 7
