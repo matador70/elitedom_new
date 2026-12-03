@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { ProductCard } from "@/components/store/ProductCard";
 import { SocialDock } from "@/components/store/SocialDock";
 import { StoreFooter } from "@/components/store/StoreFooter";
@@ -12,27 +12,30 @@ import "@/styles/storefront.css";
 const content = {
   en: {
     eyebrow: "ELITEDOM / CURATED PERFORMANCE",
-    title: <>Performance,<br />without the noise.</>,
-    mobileTitle: <>Build your PC,<br />your way.</>,
-    intro: "PC hardware with clear Egyptian pricing, live availability states, and the technical detail you need to compare confidently.",
-    mobileIntro: "Clear pricing, live availability and useful technical detail.",
-    build: "Shop all hardware",
+    title: <>Upgrade your<br />everyday setup.</>,
+    mobileTitle: <>Upgrade your setup.</>,
+    intro: "Find computer accessories, gaming gear and PC essentials. Clear prices, useful specifications and availability before you buy.",
+    mobileIntro: "Accessories, gaming gear and PC essentials with clear prices.",
+    build: "Shop products",
     shop: "View featured product",
-    trust: ["Live availability", "Card, wallet or cash", "Arabic & English storefront"],
+    search: "Search products, brands or models",
+    categoryTitle: "Shop by category",
+    empty: "No products available yet.",
+    retry: "Try again",
+    imageUnavailable: "Product image unavailable",
+    trust: ["Clear availability", "Cash on delivery", "Arabic & English storefront"],
     heroStock: "Local stock",
     heroWarranty: "Local warranty",
     categories: [
-      ["GPUs", "/catalog?q=GPU"],
-      ["CPUs", "/catalog?q=CPU"],
-      ["Motherboards", "/catalog?q=Motherboard"],
-      ["RAM & SSD", "/catalog?q=RAM%20SSD"],
-      ["Displays", "/catalog?q=Monitor"],
-      ["PC builds", "/catalog?q=PC%20build"],
-      ["Peripherals", "/catalog?q=Peripheral"],
-      ["Networking", "/catalog?q=Networking"],
+      ["Accessories", "/catalog?category=peripherals"],
+      ["Gaming", "/catalog?category=gaming"],
+      ["Audio", "/catalog?category=audio"],
+      ["Computers", "/catalog?category=computers"],
+      ["Networking", "/catalog?category=networking"],
+      ["Mobile", "/catalog?category=mobile"],
     ],
     curatedEyebrow: "CURATED THIS WEEK",
-    curatedTitle: "Hardware worth your attention.",
+    curatedTitle: "Featured products",
     mobileCuratedTitle: "Good places to start.",
     mobileCuratedIntro: "The essentials first. Full technical depth stays inside each product.",
     viewAll: "View all hardware",
@@ -52,27 +55,30 @@ const content = {
   },
   ar: {
     eyebrow: "ELITEDOM / أداء مختار بعناية",
-    title: <>أداء قوي،<br />من غير زحمة.</>,
-    mobileTitle: <>ابني جهازك<br />على مزاجك.</>,
-    intro: "هاردوير بأسعار واضحة بالجنيه المصري، وحالة توافر محدثة، وتفاصيل تقنية تساعدك تقارن بثقة.",
-    mobileIntro: "أسعار واضحة، حالة توافر محدثة، ومواصفات مفيدة.",
-    build: "تسوق كل الهاردوير",
+    title: <>طوّر تجهيزاتك.<br />واختار بثقة.</>,
+    mobileTitle: <>طوّر تجهيزاتك.</>,
+    intro: "إكسسوارات الكمبيوتر والجيمينج وقطع الأجهزة. أسعار واضحة ومواصفات مفيدة وحالة توافر قبل الشراء.",
+    mobileIntro: "إكسسوارات وجيمينج وقطع كمبيوتر بأسعار واضحة.",
+    build: "تسوق المنتجات",
     shop: "شوف المنتج المختار",
-    trust: ["حالة توافر واضحة", "بطاقة أو محفظة أو كاش", "متجر عربي وإنجليزي"],
+    search: "ابحث عن منتج أو ماركة أو موديل",
+    categoryTitle: "تسوق حسب القسم",
+    empty: "لا توجد منتجات متاحة حاليًا.",
+    retry: "حاول تاني",
+    imageUnavailable: "صورة المنتج غير متاحة",
+    trust: ["حالة توافر واضحة", "الدفع عند الاستلام", "متجر عربي وإنجليزي"],
     heroStock: "مخزون محلي",
     heroWarranty: "ضمان محلي",
     categories: [
-      ["كروت الشاشة", "/catalog?q=GPU"],
-      ["المعالجات", "/catalog?q=CPU"],
-      ["اللوحات الأم", "/catalog?q=Motherboard"],
-      ["RAM & SSD", "/catalog?q=RAM%20SSD"],
-      ["الشاشات", "/catalog?q=Monitor"],
-      ["تجميعات PC", "/catalog?q=PC%20build"],
-      ["الإكسسوارات", "/catalog?q=Peripheral"],
-      ["الشبكات", "/catalog?q=Networking"],
+      ["الإكسسوارات", "/catalog?category=peripherals"],
+      ["الجيمينج", "/catalog?category=gaming"],
+      ["الصوتيات", "/catalog?category=audio"],
+      ["الكمبيوتر", "/catalog?category=computers"],
+      ["الشبكات", "/catalog?category=networking"],
+      ["الموبايل", "/catalog?category=mobile"],
     ],
     curatedEyebrow: "مختارات الأسبوع",
-    curatedTitle: "قطع تستاهل اهتمامك.",
+    curatedTitle: "منتجات مختارة",
     mobileCuratedTitle: "اختيارات تستاهل تبدأ منها",
     mobileCuratedIntro: "المهم بس في الأول، والتفاصيل الكاملة جوه المنتج.",
     viewAll: "عرض كل المنتجات",
@@ -93,10 +99,12 @@ const content = {
 } as const;
 
 function formatEgp(value: number, locale: StoreLocale) {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 2 }).format(value);
 }
 
 export function HomePage() {
+  const navigate = useNavigate();
+  const [retryVersion, setRetryVersion] = useState(0);
   const [locale, setLocale] = useState<StoreLocale>(() => {
     const saved = window.localStorage.getItem("elitedom-locale");
     return saved === "ar" ? "ar" : "en";
@@ -128,7 +136,19 @@ export function HomePage() {
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [locale]);
+  }, [locale, retryVersion]);
+
+  function searchProducts(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+    navigate(value ? `/catalog?q=${encodeURIComponent(value)}` : "/catalog");
+  }
+
+  function retryCatalog() {
+    setLoading(true);
+    setCatalogError(false);
+    setRetryVersion((version) => version + 1);
+  }
 
   const copy = content[locale];
   const heroProduct = useMemo(() => {
@@ -142,7 +162,7 @@ export function HomePage() {
   const curatedProducts = useMemo(() => {
     const featured = products.filter((product) => product.featured && product.id !== heroProduct?.id);
     const fallback = products.filter((product) => product.id !== heroProduct?.id);
-    return [...featured, ...fallback.filter((product) => !featured.some((item) => item.id === product.id))].slice(0, 3);
+    return [...featured, ...fallback.filter((product) => !featured.some((item) => item.id === product.id))].slice(0, 4);
   }, [heroProduct?.id, products]);
   const liveCategories = useMemo(() => {
     const unique = new Map<string, string>();
@@ -153,7 +173,7 @@ export function HomePage() {
       ? [...unique.entries()].slice(0, 8).map(([slug, label]) => [label, `/catalog?category=${encodeURIComponent(slug)}`] as const)
       : copy.categories;
   }, [copy.categories, products]);
-  const mobileCategories = liveCategories.slice(0, 5);
+  const mobileCategories = liveCategories;
 
   const heroActions = (
     <>
@@ -169,11 +189,16 @@ export function HomePage() {
   );
 
   return (
-    <div className="el-storefront" data-locale={locale}>
+    <div className="el-storefront el-commercial-v2" data-locale={locale}>
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
 
         <main>
+          <form className="el-commercial-search" onSubmit={searchProducts} role="search">
+            <StoreIcon name="search" size={20} />
+            <input aria-label={copy.search} name="q" placeholder={copy.search} type="search" />
+            <button type="submit">{locale === "ar" ? "بحث" : "Search"}</button>
+          </form>
           <section className="el-hero" id="top">
             <div className="el-hero__copy">
               <p className="el-eyebrow">{copy.eyebrow}</p>
@@ -194,6 +219,7 @@ export function HomePage() {
               {heroProduct ? (
                 <img
                   alt={heroProduct.name}
+                  fetchPriority="high"
                   className="el-hero__product"
                   onError={(event) => {
                     event.currentTarget.hidden = true;
@@ -204,6 +230,7 @@ export function HomePage() {
               ) : (
                 <div className="el-hero__media-placeholder" aria-hidden="true" />
               )}
+              <span className="el-commercial-hero-fallback">{copy.imageUnavailable}</span>
               <span className="el-hero__spec">
                 {heroProduct ? `${heroProduct.name} · ${heroProduct.specs[0]?.value ?? heroProduct.categoryName}` : "CURATED HARDWARE"}
               </span>
@@ -217,15 +244,16 @@ export function HomePage() {
             <div className="el-hero__actions el-hero__actions--mobile">{heroActions}</div>
           </section>
 
+          <h2 className="el-commercial-category-title">{copy.categoryTitle}</h2>
           <section aria-label={locale === "ar" ? "فئات المنتجات" : "Product categories"} className="el-category-rail el-category-rail--desktop" id="categories">
-            {liveCategories.map(([category, href], index) => (
-              <Link className={index === 0 ? "is-active" : undefined} key={category} to={href}>{category}</Link>
+            {liveCategories.map(([category, href]) => (
+              <Link key={category} to={href}><StoreIcon name="package" size={22} /><span>{category}</span><StoreIcon name="arrow" size={14} /></Link>
             ))}
           </section>
 
           <section aria-label={locale === "ar" ? "فئات المنتجات على الموبايل" : "Mobile product categories"} className="el-category-rail el-category-rail--mobile">
-            {mobileCategories.map(([category, href], index) => (
-              <Link className={index === 0 ? "is-active" : undefined} key={category} to={href}>{category}</Link>
+            {mobileCategories.map(([category, href]) => (
+              <Link key={category} to={href}><StoreIcon name="package" size={20} /><span>{category}</span><StoreIcon name="arrow" size={14} /></Link>
             ))}
           </section>
 
@@ -240,8 +268,9 @@ export function HomePage() {
               <Link className="el-curated__desktop-only" to="/catalog">{copy.viewAll} <StoreIcon name="arrow" size={15} /></Link>
             </div>
 
-            {loading ? <div className="el-data-state">{copy.loading}</div> : null}
-            {!loading && catalogError ? <div className="el-data-state el-data-state--warning">{copy.unavailable}</div> : null}
+            {loading ? <div className="el-data-state" role="status">{copy.loading}</div> : null}
+            {!loading && catalogError ? <div className="el-data-state el-data-state--warning" role="alert"><p>{copy.unavailable}</p><button className="el-outline-button" onClick={retryCatalog} type="button">{copy.retry}</button></div> : null}
+            {!loading && !catalogError && products.length === 0 ? <div className="el-data-state">{copy.empty}</div> : null}
             {!loading && curatedProducts.length > 0 ? (
               <div className="el-product-rail">
                 {curatedProducts.map((product) => <ProductCard key={product.id} locale={locale} product={product} />)}
@@ -253,12 +282,13 @@ export function HomePage() {
             <h2>{copy.outcomeTitle}</h2>
             <div className="el-outcome-grid">
               {copy.outcomes.map(([number, title, description]) => (
-                <article className="el-outcome-card" key={number}>
+                <Link className="el-outcome-card" key={number} to={number === "03" ? "/business" : number === "01" ? "/catalog?category=gaming" : "/catalog?category=computers"}>
                   <span className="el-outcome-card__accent" />
                   <span className="el-outcome-card__number">{number}</span>
                   <h3>{title}</h3>
                   <p>{description}</p>
-                </article>
+                  <StoreIcon name="arrow" size={18} />
+                </Link>
               ))}
             </div>
           </section>

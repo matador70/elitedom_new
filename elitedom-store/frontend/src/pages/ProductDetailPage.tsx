@@ -188,7 +188,7 @@ export function ProductDetailPage() {
   }
 
   return (
-    <div className="el-commerce-page">
+    <div className="el-commerce-page el-commercial-pdp">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
 

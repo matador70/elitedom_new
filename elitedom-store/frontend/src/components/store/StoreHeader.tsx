@@ -29,11 +29,11 @@ const copy = {
     search: "Search products, brands or specs",
     hardware: "Hardware",
     navigation: [
-      ["GPUs", "/catalog?q=GPU"],
-      ["CPUs", "/catalog?q=CPU"],
-      ["PC builds", "/catalog?q=PC%20build"],
-      ["Displays", "/catalog?q=Monitor"],
-      ["Budget picks", "/catalog?sort=price-asc"],
+      ["All products", "/catalog"],
+      ["Accessories", "/catalog?category=peripherals"],
+      ["Gaming", "/catalog?category=gaming"],
+      ["Audio", "/catalog?category=audio"],
+      ["Computers", "/catalog?category=computers"],
       ["Business", "/business"],
     ],
     utility: [
@@ -57,11 +57,11 @@ const copy = {
     search: "ابحث عن منتج أو براند أو مواصفة",
     hardware: "الهاردوير",
     navigation: [
-      ["كروت الشاشة", "/catalog?q=GPU"],
-      ["المعالجات", "/catalog?q=CPU"],
-      ["تجميعات PC", "/catalog?q=PC%20build"],
-      ["الشاشات", "/catalog?q=Monitor"],
-      ["اختيارات اقتصادية", "/catalog?sort=price-asc"],
+      ["كل المنتجات", "/catalog"],
+      ["الإكسسوارات", "/catalog?category=peripherals"],
+      ["الجيمينج", "/catalog?category=gaming"],
+      ["الصوتيات", "/catalog?category=audio"],
+      ["الكمبيوتر", "/catalog?category=computers"],
       ["الشركات", "/business"],
     ],
     utility: [
@@ -216,10 +216,12 @@ export function StoreHeader({ locale, onLocaleChange }: StoreHeaderProps) {
     const current = new URLSearchParams(location.search);
     const destinationQuery = destination.searchParams.get("q");
     const destinationSort = destination.searchParams.get("sort");
+    const destinationCategory = destination.searchParams.get("category");
+    if (destinationCategory) return current.get("category") === destinationCategory && !current.get("q");
 
     if (destinationQuery) return current.get("q")?.toLowerCase() === destinationQuery.toLowerCase();
     if (destinationSort) return current.get("sort") === destinationSort && !current.get("q");
-    return !current.get("q") && !current.get("sort");
+    return !current.get("q") && !current.get("sort") && !current.get("category");
   }
 
   const portalRoot = typeof document === "undefined" ? null : document.body;

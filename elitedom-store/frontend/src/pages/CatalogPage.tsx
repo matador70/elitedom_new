@@ -21,7 +21,10 @@ type CatalogState =
 const copy = {
   en: {
     crumb: "STORE / HARDWARE",
-    title: "Hardware catalogue",
+    title: "Shop all products",
+    under500: "Under 500 EGP",
+    under1500: "Under 1,500 EGP",
+    under5000: "Under 5,000 EGP",
     intro: "Browse local-stock and orderable technology by product, brand, price and the specifications that matter.",
     search: "Search product, category, specification, brand…",
     filters: "FILTERS",
@@ -55,7 +58,10 @@ const copy = {
   },
   ar: {
     crumb: "المتجر / الهاردوير",
-    title: "كتالوج الهاردوير",
+    title: "تسوق كل المنتجات",
+    under500: "أقل من 500 جنيه",
+    under1500: "أقل من 1,500 جنيه",
+    under5000: "أقل من 5,000 جنيه",
     intro: "تصفح المنتجات المتوفرة محليًا أو حسب الطلب حسب النوع والبراند والسعر والمواصفات المهمة.",
     search: "ابحث عن منتج أو فئة أو مواصفات أو براند…",
     filters: "الفلاتر",
@@ -181,6 +187,9 @@ export function CatalogPage() {
       if (stock && product.stockQty <= 0) return false;
       if (dropship && !product.dropshipEnabled) return false;
       if (brand && product.brand !== brand) return false;
+      if (price === "under500" && product.priceEgp >= 500) return false;
+      if (price === "under1500" && product.priceEgp >= 1500) return false;
+      if (price === "under5000" && product.priceEgp >= 5000) return false;
       if (price === "under30" && product.priceEgp >= 30000) return false;
       if (price === "30to50" && (product.priceEgp < 30000 || product.priceEgp > 50000)) return false;
       if (price === "over50" && product.priceEgp <= 50000) return false;
@@ -252,7 +261,7 @@ export function CatalogPage() {
   }
 
   return (
-    <div className="el-commerce-page">
+    <div className="el-commerce-page el-commercial-catalog">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
 
@@ -264,12 +273,13 @@ export function CatalogPage() {
             <form className="el-catalog-search" key={query} onSubmit={submitSearch} role="search">
               <StoreIcon name="search" size={18} />
               <input aria-label={copyText.search} defaultValue={query} name="q" placeholder={copyText.search} type="search" />
+              <button type="submit">{locale === "ar" ? "بحث" : "Search"}</button>
             </form>
             <div className="el-quick-filters">
               {gpuContext ? <button className={params.get("series") === "rtx50" ? "is-active" : ""} onClick={() => updateParam("series", "rtx50")} type="button">{copyText.quickRtx}</button> : null}
               {gpuContext ? <button className={params.get("vram16") === "1" ? "is-active" : ""} onClick={() => updateParam("vram16", "1")} type="button">{copyText.quickVram}</button> : null}
               <button className={params.get("stock") === "1" ? "is-active" : ""} onClick={() => updateParam("stock", "1")} type="button">{copyText.quickStock}</button>
-              <button className={params.get("price") === "under50" ? "is-active" : ""} onClick={() => updateParam("price", "under50")} type="button">{copyText.quickPrice}</button>
+              <button aria-pressed={params.get("price") === (gpuContext ? "under50" : "under1500")} className={params.get("price") === (gpuContext ? "under50" : "under1500") ? "is-active" : ""} onClick={() => updateParam("price", gpuContext ? "under50" : "under1500")} type="button">{gpuContext ? copyText.quickPrice : copyText.under1500}</button>
               {gpuContext ? <button className={params.get("slots3") === "1" ? "is-active" : ""} onClick={() => updateParam("slots3", "1")} type="button">{copyText.quickSlot}</button> : null}
             </div>
           </section>
@@ -298,6 +308,9 @@ export function CatalogPage() {
                 <FilterOption active={params.get("dropship") === "1"} label={copyText.dropship} onChange={() => updateParam("dropship", "1")} />
               </FilterGroup>
               <FilterGroup title={copyText.price}>
+                <FilterOption active={params.get("price") === "under500"} label={copyText.under500} onChange={() => updateParam("price", "under500")} />
+                <FilterOption active={params.get("price") === "under1500"} label={copyText.under1500} onChange={() => updateParam("price", "under1500")} />
+                <FilterOption active={params.get("price") === "under5000"} label={copyText.under5000} onChange={() => updateParam("price", "under5000")} />
                 <FilterOption active={params.get("price") === "under30"} label={copyText.under30} onChange={() => updateParam("price", "under30")} />
                 <FilterOption active={params.get("price") === "30to50"} label={copyText.midPrice} onChange={() => updateParam("price", "30to50")} />
                 <FilterOption active={params.get("price") === "over50"} label={copyText.over50} onChange={() => updateParam("price", "over50")} />
