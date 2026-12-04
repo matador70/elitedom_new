@@ -1,5 +1,6 @@
 import { CATALOG, findCatalogProduct } from "@/lib/catalog";
 import { clientEnv } from "@/lib/env";
+import { requestJson } from "@/lib/http-client";
 import type {
   CartItem,
   CheckoutDetails,
@@ -105,44 +106,12 @@ export class ApiError extends Error {
 }
 
 async function request<T>(
-  path: string,
-  options: RequestInit = {},
-  accessToken?: string,
+  path: string, options: RequestInit = {}, accessToken?: string,
 ): Promise<T> {
-  if (clientEnv.staticPreview) throw new ApiError("Demo preview: live operations are disabled.", 0);
-  const headers = new Headers(options.headers);
-  headers.set("Accept", "application/json");
-  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      headers,
-      credentials: "include",
-    });
-  } catch {
-    throw new ApiError("The Elitedom service is currently unreachable.", 0);
-  }
-  if (!response.ok) {
-    let message = "We could not complete that request.";
-    try {
-      const payload = (await response.json()) as {
-        detail?: string | { message?: string };
-        message?: string;
-      };
-      message =
-        (typeof payload.detail === "string" ? payload.detail : payload.detail?.message) ??
-        payload.message ??
-        message;
-    } catch {
-      // Preserve the generic message for non-JSON gateway errors.
-    }
-    throw new ApiError(message, response.status);
-  }
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  return requestJson<T>(path, ApiError, {
+    offline: "The Elitedom service is currently unreachable.",
+    failed: "We could not complete that request.",
+  }, options, accessToken);
 }
 
 function resolveImageUrl(url: string | undefined): string {

@@ -226,7 +226,7 @@ export function ProductDetailPage() {
                           setQuantity(
                             Math.min(
                               maximum || 1,
-                              Math.max(1, Number(event.target.value)),
+                              Math.max(1, Math.trunc(Number(event.target.value) || 1)),
                             ),
                           )
                         }

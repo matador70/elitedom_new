@@ -1,0 +1,139 @@
+.el-glass-catalog {
+  padding-bottom: 24px;
+}
+.el-glass-catalog .el-v51-catalog-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.el-glass-catalog .el-v51-catalog-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-block: 16px 24px;
+}
+.el-glass-catalog select,
+.el-glass-filters :is(input, select) {
+  border: 1px solid var(--el-border-strong);
+  border-radius: 9px;
+  background: var(--el-surface-2);
+  color: var(--el-text-primary);
+  min-height: 44px;
+  padding: 8px;
+  max-width: 100%;
+}
+.el-glass-catalog .el-v51-catalog-toolbar label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.el-glass-filters {
+  display: grid;
+  gap: 16px;
+}
+.el-glass-filters label {
+  display: grid;
+  gap: 8px;
+}
+.el-glass-filters button {
+  min-height: 44px;
+  border: 1px solid var(--el-border-strong);
+  border-radius: 9px;
+  background: var(--el-surface-2);
+  color: var(--el-text-primary);
+  cursor: pointer;
+}
+.el-glass-filters button[type="submit"] {
+  background: var(--el-accent-primary);
+  color: var(--el-accent-on);
+}
+.el-glass-active-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.el-glass-active-filters button {
+  min-height: 44px;
+  border: 1px solid var(--el-border-strong);
+  border-radius: 9px;
+  background: var(--el-surface-2);
+  padding: 8px;
+  color: var(--el-text-primary);
+}
+@media (max-width: 1000px) {
+  .el-glass-catalog .el-v51-catalog-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .el-glass-catalog .el-v51-catalog-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .el-glass-catalog .el-v51-catalog-toolbar {
+    flex-wrap: wrap;
+  }
+  .el-glass-catalog .el-v51-catalog-toolbar label {
+    font-size: 12px;
+  }
+}
+.el-glass-home .el-v51-card,
+.el-commerce-page .el-v51-card {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  width: 100%;
+}
+.el-glass-home .el-v51-card:nth-child(n + 3) {
+  display: flex;
+}
+.el-glass-home :is(h1, h2), .el-glass-catalog h1 {
+  font-weight: 700;
+}
+.el-product-media.el-preview-photo img {
+  max-width: 100%;
+  width: auto;
+  height: calc(100% - 12px);
+  padding: 0;
+}
+.el-product-media.el-preview-photo--preview-0 img {
+  width: calc(100% - 12px);
+  height: auto;
+  max-height: calc(100% - 12px);
+}
+@media (max-width: 767px) {
+  .el-glass-home .el-glass-products {
+    gap: 10px;
+  }
+  .el-glass-home .el-v51-card,
+  .el-commerce-page .el-v51-card {
+    padding: 8px;
+    gap: 6px;
+  }
+  .el-glass-home .el-v51-card__price {
+    text-align: start;
+  }
+  .el-glass-home .el-v51-card h3 {
+    min-height: 36px;
+  }
+  .el-v51-card__availability {
+    line-height: 1.5;
+  }
+}
+@media (max-width: 767px) {
+  .el-glass-header__row {
+    direction: ltr;
+  }
+  .el-glass-header__brand {
+    order: 3;
+    text-align: end;
+  }
+  .el-glass-header__actions {
+    order: 1;
+  }
+  .el-glass-header .el-brand {
+    direction: ltr;
+  }
+  .el-glass-search {
+    direction: inherit;
+  }
+}

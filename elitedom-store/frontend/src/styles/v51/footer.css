@@ -1,0 +1,7 @@
+/* Footer channels: responsive targets and explicit unavailable state. */
+.el-glass-footer .el-footer-social { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 16px; }
+.el-glass-footer .el-footer-social__items { display: flex; flex-wrap: wrap; gap: 8px; }
+.el-glass-footer .el-footer-social__items > :is(a, span) { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; background: var(--el-glass-control); }
+.el-glass-footer .el-footer-social__items img { width: 28px; height: 28px; object-fit: contain; }
+.el-glass-footer .el-footer-social__items > span { opacity: .65; }
+.el-glass-footer .el-footer-social__note { font-size: 13px; color: var(--el-text-primary); }

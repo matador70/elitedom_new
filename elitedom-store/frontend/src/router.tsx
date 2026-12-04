@@ -10,12 +10,12 @@ const BusinessLandingPage = lazy(async () => ({
 const BusinessRfqPage = lazy(async () => ({
   default: (await import("@/pages/B2BPage")).BusinessRfqPage,
 }));
-import { CartPage } from "@/pages/CartPage";
-import { CatalogPage } from "@/pages/CatalogPage";
-import { CheckoutRoute } from "@/pages/CheckoutThemeRoute";
+const CartPage = lazy(async () => ({ default: (await import("@/pages/CartPage")).CartPage }));
+const CatalogPage = lazy(async () => ({ default: (await import("@/pages/CatalogPage")).CatalogPage }));
+const CheckoutRoute = lazy(async () => ({ default: (await import("@/pages/CheckoutThemeRoute")).CheckoutRoute }));
 import { HomePage } from "@/pages/HomePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
-import { ProductDetailPage } from "@/pages/ProductDetailPage";
+const ProductDetailPage = lazy(async () => ({ default: (await import("@/pages/ProductDetailPage")).ProductDetailPage }));
 const RecoverySentPage = lazy(async () => ({
   default: (await import("@/pages/RecoverySentPage")).RecoverySentPage,
 }));

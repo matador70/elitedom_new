@@ -1,8 +1,7 @@
 import { ApiError } from "@/lib/api";
-import { clientEnv } from "@/lib/env";
+import { requestJson } from "@/lib/http-client";
 import type { CustomerSession } from "@/types/store";
 
-const API_BASE_URL = clientEnv.apiUrl;
 const AUTH_SESSION_KEY = "elitedom-auth-session";
 const AUTH_CHANGED_EVENT = "elitedom:auth-changed";
 
@@ -53,46 +52,12 @@ export type MfaEnrollmentConfirmation = {
 };
 
 async function authRequest<T>(
-  path: string,
-  options: RequestInit = {},
-  accessToken?: string,
+  path: string, options: RequestInit = {}, accessToken?: string,
 ): Promise<T> {
-  const headers = new Headers(options.headers);
-  headers.set("Accept", "application/json");
-  if (options.body) headers.set("Content-Type", "application/json");
-  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
-      headers,
-      credentials: "include",
-      cache: "no-store",
-    });
-  } catch {
-    throw new ApiError("The Elitedom service is currently unreachable.", 0);
-  }
-
-  if (!response.ok) {
-    let message = "We could not complete that request.";
-    try {
-      const payload = (await response.json()) as {
-        detail?: string | { message?: string };
-        message?: string;
-      };
-      message =
-        (typeof payload.detail === "string" ? payload.detail : payload.detail?.message) ??
-        payload.message ??
-        message;
-    } catch {
-      // Keep the generic message for non-JSON gateway responses.
-    }
-    throw new ApiError(message, response.status);
-  }
-
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  return requestJson<T>(path, ApiError, {
+    offline: "The Elitedom service is currently unreachable.",
+    failed: "We could not complete that request.",
+  }, { ...options, cache: "no-store" }, accessToken);
 }
 
 function toCustomerSession(payload: AuthPayload): CustomerSession {
