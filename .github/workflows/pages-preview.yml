@@ -67,7 +67,7 @@ jobs:
           name: elitedom-frontend-preview
           path: elitedom-store/frontend/dist-preview
           retention-days: 7
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: elitedom-store/frontend/dist-preview
