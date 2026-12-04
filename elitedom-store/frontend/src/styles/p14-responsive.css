@@ -2496,8 +2496,7 @@
   }
 
   .el-store-footer__vat,
-  .el-store-footer__legal-links a,
-  .el-store-footer__social-text a {
+  .el-store-footer__legal-links a {
     font-size: 10px;
   }
 }
