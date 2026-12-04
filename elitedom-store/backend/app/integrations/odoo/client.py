@@ -65,14 +65,15 @@ class OdooClient:
             )
 
         if self._uid is None:
-            self._uid = self.common.authenticate(
+            uid = self.common.authenticate(
                 self.db,
                 self.username,
                 self.api_key,
                 {},
             )
-            if not self._uid:
+            if isinstance(uid, bool) or not isinstance(uid, int) or uid < 1:
                 raise ConnectionError("Failed to authenticate with Odoo ERP")
+            self._uid = uid
             logger.info("Authenticated with Odoo as UID %s", self._uid)
         return self._uid
 
@@ -94,6 +95,12 @@ class OdooClient:
             list(args),
             kwargs,
         )
+
+    def _read_records(self, model: str, *args: Any, **kwargs: Any) -> list[dict]:
+        records = self.execute(model, "search_read", *args, **kwargs)
+        if not isinstance(records, list) or any(not isinstance(row, dict) for row in records):
+            raise ConnectionError("Odoo returned an invalid search_read response")
+        return records
 
     def connector_module_status(self) -> dict[str, Any]:
         """Return the installed state/version of the bundled Odoo addon."""
@@ -117,9 +124,8 @@ class OdooClient:
 
     def get_products(self, limit: int = 100, offset: int = 0) -> list[dict]:
         """Fetch products from Odoo product.template model."""
-        return self.execute(
+        return self._read_records(
             "product.template",
-            "search_read",
             [("active", "=", True)],
             fields=[
                 "name",
@@ -138,11 +144,17 @@ class OdooClient:
 
     def create_sale_order(self, order_data: dict) -> int:
         """Create a Sales Order in Odoo."""
-        return self.execute("sale.order", "create", [order_data])
+        order_id = self.execute("sale.order", "create", [order_data])
+        if isinstance(order_id, bool) or not isinstance(order_id, int) or order_id < 1:
+            raise ConnectionError("Odoo returned an invalid sale order identifier")
+        return order_id
 
     def confirm_sale_order(self, odoo_order_id: int) -> bool:
         """Confirm a draft sales order in Odoo."""
-        return self.execute("sale.order", "action_confirm", [[odoo_order_id]])
+        confirmed = self.execute("sale.order", "action_confirm", [[odoo_order_id]])
+        if not isinstance(confirmed, bool):
+            raise ConnectionError("Odoo returned an invalid order confirmation response")
+        return confirmed
 
     def find_sale_order_by_reference(self, order_reference: str) -> dict | None:
         """Find an Odoo sale order created for an Elitedom order reference."""
@@ -192,9 +204,8 @@ class OdooClient:
 
     def get_stock_levels(self, product_ids: list[int]) -> list[dict]:
         """Get current stock quantities from Odoo."""
-        return self.execute(
+        return self._read_records(
             "product.product",
-            "search_read",
             [("id", "in", product_ids)],
             fields=["id", "default_code", "qty_available", "virtual_available"],
         )
@@ -203,9 +214,8 @@ class OdooClient:
 
     def get_currencies(self) -> list[dict]:
         """Fetch active currency master data from Odoo."""
-        return self.execute(
+        return self._read_records(
             "res.currency",
-            "search_read",
             [("active", "=", True)],
             fields=["id", "name", "symbol"],
             limit=1000,
@@ -216,9 +226,8 @@ class OdooClient:
         domain: list[tuple[str, str, list[int]]] = []
         if currency_ids:
             domain = [("currency_id", "in", currency_ids)]
-        return self.execute(
+        return self._read_records(
             "res.currency.rate",
-            "search_read",
             domain,
             fields=["currency_id", "name", "rate"],
             order="name desc",

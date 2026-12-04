@@ -241,7 +241,7 @@ def _mark_dead_letter(event: ClaimedOutboxEvent, reason: str) -> None:
 
 
 def _retry_delay_seconds(attempts: int) -> int:
-    return min(300, 5 * (3 ** min(4, max(attempts - 1, 0))))
+    return min(300, int(5 * (3 ** min(4, max(attempts - 1, 0)))))
 
 
 def _mark_dispatch_failure(event: ClaimedOutboxEvent, error: Exception) -> str:

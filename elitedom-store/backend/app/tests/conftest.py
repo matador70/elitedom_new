@@ -4,6 +4,7 @@ Pytest configuration and shared fixtures for Elitedom Store backend testing.
 
 import os
 from collections.abc import AsyncGenerator
+from typing import Any, cast
 
 # Keep the test suite isolated from arbitrary shell or CI environment values.
 # Settings are instantiated while importing the application modules below, so
@@ -76,7 +77,8 @@ async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
-    transport = ASGITransport(app=app)
+    # HTTPX's ASGI annotation is narrower than Starlette's callable contract.
+    transport = ASGITransport(app=cast(Any, app))
     async with AsyncClient(
         transport=transport,
         base_url="http://testserver",

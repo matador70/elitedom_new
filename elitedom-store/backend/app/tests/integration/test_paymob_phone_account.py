@@ -12,6 +12,7 @@ from app.models import Cart, CartItem, Partner, ProductTemplate
 from app.modules.orders import service as order_service
 from app.modules.orders.schemas import CheckoutRequest
 from app.modules.orders.service import OrderService
+from app.shared.schemas import PaymentMethod
 
 
 @pytest.mark.asyncio
@@ -81,7 +82,7 @@ async def test_phone_account_uses_checkout_email_for_paymob(
             customer_mobile="+201012345678",
             shipping_address="15 El Matareya Street, Cairo",
             shipping_governorate="Cairo",
-            payment_method="credit_card",
+            payment_method=PaymentMethod.CREDIT_CARD,
         ),
         partner_id=partner.id,
     )

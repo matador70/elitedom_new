@@ -46,7 +46,7 @@ def _set_special_reference(transaction: dict[str, Any], _order: dict[str, Any]) 
     transaction["special_reference"] = "SO-ATTACKER"
 
 
-_MUTATIONS = [
+_MUTATIONS: list[Callable[[dict[str, Any], dict[str, Any]], None]] = [
     _set_intention,
     _set_local_order_id,
     _set_malformed_local_order_id,

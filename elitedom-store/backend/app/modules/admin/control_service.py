@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
+
+from pydantic import TypeAdapter
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +30,9 @@ from app.modules.admin.control_schemas import (
     AdminRefundListResponse,
     AdminRefundRequestResponse,
     AdminRuntimeConfiguration,
+    LaunchAcceptanceStatus,
+    LaunchGateResult,
+    LaunchOverallStatus,
 )
 from app.modules.admin.models import LaunchAcceptance
 from app.modules.payments.models import PaymentAttempt, PaymentRefund
@@ -223,7 +229,10 @@ class AdminControlPlaneService:
         }
         for key, label, category, required in _MANUAL_LAUNCH_GATES:
             record = persisted.get(key)
-            status = record.status if record is not None else "pending"
+            status = TypeAdapter[LaunchAcceptanceStatus](LaunchAcceptanceStatus).validate_python(
+                record.status if record is not None else "pending"
+            )
+            result: LaunchGateResult
             if status == "passed":
                 result = "pass"
                 detail = "Operator acceptance is recorded with supporting evidence for this release."
@@ -255,7 +264,7 @@ class AdminControlPlaneService:
 
         blocker_count = sum(gate.result == "block" for gate in gates)
         warning_count = sum(gate.result == "warn" for gate in gates)
-        overall_status = (
+        overall_status: LaunchOverallStatus = (
             "blocked"
             if blocker_count
             else ("conditional" if warning_count else "ready")
@@ -306,7 +315,7 @@ class AdminControlPlaneService:
             )
             .with_for_update()
         )
-        before = None
+        before: dict[str, object] | None = None
         if record is not None:
             before = {
                 "release_ref": record.release_ref,
@@ -688,7 +697,9 @@ class AdminControlPlaneService:
         enabled: bool,
         checks: dict[str, bool],
     ) -> AdminIntegrationStatus:
-        status = "disabled" if not enabled else ("ready" if all(checks.values()) else "incomplete")
+        status: Literal["disabled", "ready", "incomplete"] = (
+            "disabled" if not enabled else ("ready" if all(checks.values()) else "incomplete")
+        )
         return AdminIntegrationStatus(
             key=key,
             label=label,
