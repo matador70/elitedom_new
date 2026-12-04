@@ -386,6 +386,7 @@ class OrderService:
         if request.expected_total is not None and request.expected_total != total:
             raise ResourceConflictError("Checkout total changed. Review the updated quote.")
 
+        order_partner: Partner | None
         if is_guest_checkout:
             order_partner = await self._get_or_create_guest_partner(request)
         else:

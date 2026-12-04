@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, NoReturn
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, selectinload
@@ -72,7 +72,7 @@ def _active_products_query():
     )
 
 
-def _retry(task: Any, operation: str, error: Exception, *, product_id: int | None = None) -> None:
+def _retry(task: Any, operation: str, error: Exception, *, product_id: int | None = None) -> NoReturn:
     """Retry transient provider or database failures with a bounded backoff."""
     retry_number = task.request.retries
     countdown = 5 * (3**retry_number)

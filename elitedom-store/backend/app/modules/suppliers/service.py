@@ -119,7 +119,7 @@ class SupplierService:
             if order.actual_delivery_date is not None
         ]
         average_delivery_days = (
-            self._money(sum(delivery_days) / len(delivery_days)) if delivery_days else None
+            self._money(sum(delivery_days, Decimal(0)) / len(delivery_days)) if delivery_days else None
         )
         on_time_rate = self._percentage(len(on_time), len(received)) if received else None
         return SupplierPerformanceResponse(
