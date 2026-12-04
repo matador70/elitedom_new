@@ -1,3 +1,4 @@
+import { useStoreSeo } from "@/lib/store-seo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CommerceCollectionState } from "@/components/store/CommerceCollectionState";
@@ -28,6 +29,7 @@ export function CatalogPage() {
   const drawerOpen = filtersOpen || params.get("filters") === "1";
   const trigger = useRef<HTMLButtonElement>(null);
   const ar = locale === "ar";
+  useStoreSeo("/catalog", ar ? "كل المنتجات" : "All products");
   const query = params.get("q") ?? "";
   const category = params.get("category") ?? "";
   const rawPage = Number(params.get("page"));
@@ -217,7 +219,7 @@ export function CatalogPage() {
     <div className="el-v51-page">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-glass-catalog">
+        <main id="store-main" tabIndex={-1} className="el-glass-catalog">
           <section className="el-v51-catalog-intro">
             <h1>
               {query

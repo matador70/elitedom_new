@@ -1,3 +1,4 @@
+import { useStoreSeo } from "@/lib/store-seo";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ProductMedia } from "@/components/store/ProductMedia";
@@ -52,6 +53,7 @@ export function ProductDetailPage() {
   const currentState = state.requestKey === requestKey ? state : { status: "loading" };
   const product = state.requestKey === requestKey ? state.product : undefined;
   const demo = Boolean(clientEnv.staticPreview && product?.previewOnly);
+  useStoreSeo(`/products/${encodeURIComponent(productId)}`, product?.name || (ar ? "المنتج" : "Product"), product?.description);
   const canPurchase = Boolean(
     product &&
     (demo ||
@@ -109,7 +111,7 @@ export function ProductDetailPage() {
     <div className="el-v51-page">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-v51-main">
+        <main id="store-main" tabIndex={-1} className="el-v51-main">
           {currentState.status === "loading" ? (
             <p role="status">{ar ? "جارٍ تحميل المنتج…" : "Loading product…"}</p>
           ) : null}
@@ -226,7 +228,7 @@ export function ProductDetailPage() {
                           setQuantity(
                             Math.min(
                               maximum || 1,
-                              Math.max(1, Number(event.target.value)),
+                              Math.max(1, Math.trunc(Number(event.target.value) || 1)),
                             ),
                           )
                         }

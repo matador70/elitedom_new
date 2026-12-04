@@ -9,7 +9,7 @@ export function PreviewUnavailablePage() {
     <div className="el-v51-page">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-v51-main">
+        <main id="store-main" tabIndex={-1} className="el-v51-main">
           <section className="el-v51-panel el-v51-state">
             <h1>{ar ? "معاينة المتجر" : "Storefront preview"}</h1>
             <p>

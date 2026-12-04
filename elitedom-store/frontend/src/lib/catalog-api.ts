@@ -1,6 +1,7 @@
 import { CATALOG, CATEGORIES, findCatalogProduct } from "@/lib/catalog";
 import { PREVIEW_PRODUCTS, previewCategories } from "@/lib/preview-catalog";
 import { clientEnv } from "@/lib/env";
+import { requestJson } from "@/lib/http-client";
 import type { Category, Product } from "@/types/store";
 
 const API_BASE_URL = clientEnv.apiUrl;
@@ -92,33 +93,11 @@ export class CatalogApiError extends Error {
 }
 
 async function request<T>(path: string): Promise<T> {
-  if (clientEnv.staticPreview) throw new CatalogApiError("Static preview has no API.", 0);
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { Accept: "application/json" },
-      credentials: "include",
-    });
-  } catch {
-    throw new CatalogApiError("The Elitedom catalogue service is currently unreachable.", 0);
-  }
-  if (!response.ok) {
-    let message = "We could not load the catalogue.";
-    try {
-      const payload = (await response.json()) as {
-        detail?: string | { message?: string };
-        message?: string;
-      };
-      message =
-        (typeof payload.detail === "string" ? payload.detail : payload.detail?.message) ??
-        payload.message ??
-        message;
-    } catch {
-      // Keep the stable message for proxy and gateway errors.
-    }
-    throw new CatalogApiError(message, response.status);
-  }
-  return response.json() as Promise<T>;
+  return requestJson<T>(path, CatalogApiError, {
+    offline: "The Elitedom catalogue service is currently unreachable.",
+    failed: "We could not load the catalogue.",
+    preview: "Static preview has no API.",
+  });
 }
 
 function resolveMediaUrl(url?: string | null): string {

@@ -21,6 +21,7 @@ export function ProductMedia({
           alt={alt}
           width="236"
           height="156"
+          decoding="async"
           loading={eager ? "eager" : "lazy"}
           fetchPriority={eager ? "high" : undefined}
           onError={() => setFailedSource(src)}

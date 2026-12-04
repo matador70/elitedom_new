@@ -13,6 +13,7 @@ import "@/styles/p20-completeness.css";
 import "@/styles/storefront-commerce-hardening.css";
 import "@/styles/v5-glass.css";
 import { clientEnv } from "@/lib/env";
+import { setStoreSeo } from "@/lib/store-seo";
 
 const root = document.getElementById("root");
 
@@ -21,8 +22,18 @@ if (!root) {
 }
 
 applyTheme(readTheme());
+let currentSeoPath = router.state.location.pathname;
+setStoreSeo(currentSeoPath);
+router.subscribe(({ location }) => {
+  if (location.pathname !== currentSeoPath) {
+    currentSeoPath = location.pathname;
+    setStoreSeo(currentSeoPath);
+  }
+});
 if (clientEnv.staticPreview) {
-  const robots = document.createElement("meta"); robots.name = "robots"; robots.content = "noindex,nofollow"; document.head.append(robots);
+  if (!document.querySelector('meta[name="robots"]')) {
+    const robots = document.createElement("meta"); robots.name = "robots"; robots.content = "noindex,nofollow"; document.head.append(robots);
+  }
   const policy = document.createElement("meta"); policy.httpEquiv = "Content-Security-Policy"; policy.content = "connect-src 'none'; form-action 'none'; object-src 'none'"; document.head.append(policy);
 }
 

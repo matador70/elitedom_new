@@ -11,6 +11,7 @@ export function CheckoutHeader({
 }) {
   return (
     <header className="el-v51-checkout-header">
+      <a className="el-skip-link" href="#store-main" onClick={(event) => { event.preventDefault(); document.getElementById("store-main")?.focus(); }}>{locale === "ar" ? "انتقل للمحتوى" : "Skip to content"}</a>
       <Link to="/">
         <ElitedomBrand />
       </Link>

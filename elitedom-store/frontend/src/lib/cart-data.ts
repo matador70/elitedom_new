@@ -23,7 +23,7 @@ export async function loadGuestCart(
 
   let richProducts = [] as Awaited<ReturnType<typeof fetchRichCatalog>>;
   try {
-    richProducts = await fetchRichCatalog({ locale, limit: 100 });
+    if (serverItems.length) richProducts = await fetchRichCatalog({ locale, limit: 100 });
   } catch {
     // The cart stays usable even when catalogue enrichment is unavailable.
   }

@@ -72,12 +72,13 @@ export function StoreHeader({
   return (
     <>
       <header className="el-glass-header" data-testid="store-header">
+      <a className="el-skip-link" href="#store-main" onClick={(event) => { event.preventDefault(); document.getElementById("store-main")?.focus(); }}>{locale === "ar" ? "انتقل للمحتوى" : "Skip to content"}</a>
         <div className="el-glass-header__row">
           <button
             ref={menuButton}
             className="el-glass-control"
             aria-expanded={open}
-            aria-controls="store-menu"
+            aria-controls={open ? "store-menu" : undefined}
             aria-label={ar ? "افتح القائمة" : "Open navigation"}
             onClick={() => setOpen(true)}
             type="button"
@@ -170,7 +171,7 @@ export function StoreHeader({
             {ar ? "إغلاق القائمة" : "Close menu"} ×
           </button>
           <h2>{ar ? "تسوق حسب القسم" : "Shop by department"}</h2>
-          <nav onClick={() => setOpen(false)}>
+          <nav aria-label={ar ? "قائمة التسوق" : "Shopping navigation"} onClick={() => setOpen(false)}>
             {navigation}
             <Link to="/cart">{ar ? "سلتك" : "Your cart"}</Link>
           </nav>

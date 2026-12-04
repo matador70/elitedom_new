@@ -95,3 +95,9 @@ npm run test:browser
 `CHROME_PATH` can select an installed Chrome binary. `V51_URL` and `V51_OUTPUT` override the preview URL and screenshot directory. The matrix checks five widths, two languages and two themes. Structural source checks are contract checks, not proof of pixel equality or full accessibility conformance.
 
 Live development uses the existing API (`VITE_STATIC_PREVIEW=false`). Backend inventory, quote, stock and final totals remain authoritative. Email is required by the existing checkout API. Shipping providers, electronic payment acceptance, commercial policies and deployment operations still require separate verification.
+
+## Release quality and commercial acceptance
+
+The Pages workflow records browser journey results, actual gzip bundle sizes, Chromium lab timings and axe rule findings. Download the `elitedom-quality-evidence` artifact. Lab data is not field Core Web Vitals or a WCAG conformance certification.
+
+For commercial release readiness run `node --experimental-strip-types scripts/check-commercial-readiness.mjs`. Configure approved bilingual policies in `src/lib/store-policies.ts`. The check intentionally fails until the required data is complete. Configure the protected staging GitHub Environment with `SITE_URL` and `API_URL` (public HTTPS origins), deploy the exact main commit, then dispatch Staging commercial launch smoke. It exercises a guest cart and checkout quote without placing an order or initiating payment. Provider acceptance and live operator UAT are separate gates.
