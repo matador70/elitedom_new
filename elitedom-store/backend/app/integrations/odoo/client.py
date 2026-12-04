@@ -144,7 +144,7 @@ class OdooClient:
 
     def create_sale_order(self, order_data: dict) -> int:
         """Create a Sales Order in Odoo."""
-        order_id = self.execute("sale.order", "create", [order_data])
+        order_id: object = self.execute("sale.order", "create", [order_data])
         if isinstance(order_id, bool) or not isinstance(order_id, int) or order_id < 1:
             raise ConnectionError("Odoo returned an invalid sale order identifier")
         return order_id
