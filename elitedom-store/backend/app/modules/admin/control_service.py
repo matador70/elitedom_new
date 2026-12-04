@@ -6,7 +6,6 @@ from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import TypeAdapter
-
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
