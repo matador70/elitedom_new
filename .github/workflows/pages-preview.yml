@@ -68,7 +68,7 @@ jobs:
           AXE_SCRIPT="$RUNNER_TEMP/elitedom-axe/package/axe.min.js" node scripts/audit-storefront.mjs
       - name: Preserve browser and accessibility evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: elitedom-quality-evidence
           path: |
@@ -76,7 +76,7 @@ jobs:
             elitedom-store/frontend/test-results-v51
           if-no-files-found: warn
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: elitedom-frontend-preview
           path: elitedom-store/frontend/dist-preview
