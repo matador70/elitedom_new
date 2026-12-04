@@ -395,8 +395,7 @@
 }
 
 .el-hero__meta i,
-.el-country-pill > span,
-.el-social-dock__label > span {
+.el-country-pill > span {
   display: inline-block;
   width: 6px;
   height: 6px;
@@ -762,72 +761,6 @@
   font-weight: 600;
 }
 
-.el-social-dock {
-  position: fixed;
-  z-index: 20;
-  top: 262px;
-  left: 16px;
-  display: flex;
-  width: 72px;
-  min-height: 344px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 12px 8px;
-  border: 1px solid var(--el-glass-border);
-  border-radius: 24px;
-  background: var(--el-glass-panel);
-  box-shadow: 0 10px 14px rgba(0, 0, 0, 0.18);
-  backdrop-filter: blur(7px);
-}
-
-[dir="rtl"] .el-social-dock {
-  left: auto;
-  right: 16px;
-}
-
-.el-social-dock__accent {
-  width: 20px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--el-accent-primary);
-}
-
-.el-social-dock__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--el-text-primary);
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 0.11em;
-}
-
-.el-social-dock__items {
-  display: grid;
-  gap: 8px;
-}
-
-.el-social-dock__items a,
-.el-social-dock__items img {
-  width: 48px;
-  height: 48px;
-}
-
-.el-social-dock__items a {
-  border-radius: 16px;
-  transition: transform 150ms ease;
-}
-
-.el-social-dock__items a:hover {
-  transform: translateX(3px);
-}
-
-[dir="rtl"] .el-social-dock__items a:hover {
-  transform: translateX(-3px);
-}
-
 .el-store-footer {
   display: flex;
   min-height: 520px;
@@ -893,7 +826,6 @@
 .el-store-footer__legal,
 .el-store-footer__legal-left,
 .el-store-footer__legal-links,
-.el-store-footer__social-text,
 .el-country-pill {
   display: flex;
   align-items: center;
@@ -932,13 +864,11 @@
   background: var(--el-text-primary);
 }
 
-.el-store-footer__legal-links,
-.el-store-footer__social-text {
+.el-store-footer__legal-links {
   gap: 14px;
 }
 
-.el-store-footer__legal-links a,
-.el-store-footer__social-text a {
+.el-store-footer__legal-links a {
   color: var(--el-text-secondary);
   font-size: 10px;
   font-weight: 500;
@@ -1052,34 +982,6 @@
 
   .el-b2b-editorial__metric {
     min-height: 220px;
-  }
-
-  .el-social-dock {
-    position: static;
-    width: min(100%, 430px);
-    min-height: 96px;
-    margin: 34px auto 0;
-    flex-direction: column;
-    border-color: transparent;
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-  }
-
-  .el-social-dock__items {
-    display: flex;
-    gap: 8px;
-    padding: 10px 14px;
-    border: 1px solid var(--el-glass-border);
-    border-radius: 20px;
-    background: var(--el-glass-panel);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
-    backdrop-filter: blur(7px);
-  }
-
-  .el-social-dock__items a:hover,
-  [dir="rtl"] .el-social-dock__items a:hover {
-    transform: translateY(-2px);
   }
 
   .el-store-footer {
@@ -1235,7 +1137,43 @@
     flex-direction: column;
   }
 
-  .el-store-footer__social-text {
-    flex-wrap: wrap;
-  }
+}
+
+/* Social channels belong to the shared footer, never the viewport. */
+.el-footer-social {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.el-footer-social__label {
+  color: var(--el-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.el-footer-social__items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.el-footer-social__items > a,
+.el-footer-social__items > span {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+}
+.el-footer-social__items img { display: block; width: 44px; height: 44px; }
+.el-footer-social__items > span { opacity: 0.75; }
+.el-footer-social__items a:focus-visible { outline: 2px solid var(--el-accent-primary); outline-offset: 3px; }
+.el-footer-social__items a:hover { box-shadow: 0 0 0 1px var(--el-accent-primary); }
+.el-footer-social__note { color: var(--el-text-secondary); font-size: 11px; }
+.el-store-footer__legal { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  .el-footer-social { width: 100%; }
 }

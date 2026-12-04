@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ProductCard } from "@/components/store/ProductCard";
-import { SocialDock } from "@/components/store/SocialDock";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader, type StoreLocale } from "@/components/store/StoreHeader";
 import { StoreIcon } from "@/components/store/StoreIcon";
@@ -276,8 +275,6 @@ export function HomePage() {
             </div>
           </section>
         </main>
-
-        <SocialDock locale={locale} />
         <StoreFooter locale={locale} />
       </div>
     </div>

@@ -14,8 +14,18 @@ function source(relativePath) {
   return readFileSync(absolute, "utf8");
 }
 
+// Commercial footer revision supersedes the old floating social dock reference.
+const home = source("src/pages/HomePage.tsx");
+const footer = source("src/components/store/StoreFooter.tsx");
+const footerSocial = source("src/components/store/FooterSocialLinks.tsx");
+if (home.includes("SocialDock") || home.includes("el-social-dock") ||
+    !footer.includes("<FooterSocialLinks locale={locale} />") ||
+    !footerSocial.includes("el-footer-social__items")) {
+  failures.push("Social channels must live in the shared footer, not a floating home dock.");
+}
+
 const pages = [
-  { node: "33:219", name: "Storefront / Final / EN", file: "src/pages/HomePage.tsx", signatures: ["el-hero", "el-category-rail", "el-curated", "el-outcomes", "el-b2b-editorial", "SocialDock", "StoreFooter"] },
+  { node: "33:219", name: "Storefront / Final / EN", file: "src/pages/HomePage.tsx", signatures: ["el-hero", "el-category-rail", "el-curated", "el-outcomes", "el-b2b-editorial", "StoreFooter"] },
   { node: "83:339", name: "Storefront / Final / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["locale === \"ar\"", "document.documentElement.dir", "mobileTitle", "mobileCuratedTitle"] },
   { node: "37:207", name: "Catalog / Final / EN", file: "src/pages/CatalogPage.tsx", signatures: ["el-catalog-intro", "el-catalog-toolbar", "el-filter-rail", "el-catalog-grid"] },
   { node: "157:259", name: "Catalog / States / Results / EN", file: "src/pages/CatalogPage.tsx", signatures: ["status: \"loading\"", "status: \"error\"", "visibleProducts.length === 0", "resetFilters"] },
