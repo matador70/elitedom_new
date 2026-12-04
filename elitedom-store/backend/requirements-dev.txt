@@ -10,7 +10,7 @@ httpx==0.27.0
 
 # Linting & Formatting
 ruff==0.6.0
-mypy==1.11.0
+mypy==2.4.1
 
 # Security Audit
 pip-audit==2.7.0
