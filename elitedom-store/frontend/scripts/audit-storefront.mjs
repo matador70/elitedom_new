@@ -34,8 +34,8 @@ try {
         for (const item of list.getEntries()) if (!item.hadRecentInput) window.__quality.cls += item.value;
       }).observe({ type: "layout-shift", buffered: true });
     }, { locale, theme });
-    const page = await context.newPage();
     for (const route of ["", "catalog", "products/preview-0", "cart", "checkout", "information/privacy"]) {
+      const page = await context.newPage();
       await page.goto(base + "#/" + route, { waitUntil: "networkidle" });
       await page.locator("main h1").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
@@ -52,6 +52,7 @@ try {
       }));
       results.push({ width, locale, theme, route: route || "/", audit, timing });
       console.log(JSON.stringify({ width, locale, theme, route, timing, violations: audit.violations.map(({ id, impact, nodes }) => ({ id, impact, count: nodes.length })) }));
+      await page.close();
     }
     await context.close();
   }

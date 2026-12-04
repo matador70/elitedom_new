@@ -23,7 +23,7 @@ export function StoreInfoPage() {
     <div className="el-v51-page">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-v51-main">
+        <main id="store-main" tabIndex={-1} className="el-v51-main">
           <section className="el-v51-panel">
             <h1>{title}</h1>
             {approved && known ? (<>

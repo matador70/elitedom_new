@@ -1,4 +1,4 @@
-import { expect, request as playwrightRequest, test } from "@playwright/test";
+import { expect, request as playwrightRequest, test } from "playwright/test";
 
 function requiredOrigin(name) {
   const value = process.env[name]?.trim();
@@ -147,9 +147,9 @@ test.describe.serial("Elitedom deployed launch gate", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1, name: localizedProduct.name })).toBeVisible();
-    await expect(page.locator(".el-pdp-price")).toContainText("EGP");
+    await expect(page.locator(".el-v51-price")).toContainText("EGP");
 
-    const mainProductImage = page.locator(".el-pdp-main-media img");
+    const mainProductImage = page.locator(".el-v51-product .el-product-media img").first();
     await expect(mainProductImage).toBeVisible();
     const mediaState = await mainProductImage.evaluate((image) => ({
       complete: image.complete,
@@ -173,7 +173,7 @@ test.describe.serial("Elitedom deployed launch gate", () => {
     const addResponse = await addResponsePromise;
     expect(addResponse.ok(), `Add-to-cart failed with HTTP ${addResponse.status()}.`).toBeTruthy();
     expect(new URL(addResponse.url()).origin).toBe(apiOrigin);
-    await expect(page.getByRole("button", { name: "تمت الإضافة للسلة" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "تمت الإضافة." })).toBeVisible();
 
     await openRoute(page, "/cart");
     await expect(page.getByRole("heading", { level: 1, name: "سلة التسوق" })).toBeVisible();
@@ -183,12 +183,15 @@ test.describe.serial("Elitedom deployed launch gate", () => {
     await expect(page).toHaveURL(`${siteOrigin}/checkout`);
     await expect(page.getByRole("heading", { level: 1, name: "إتمام الطلب" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "ملخص الطلب" })).toBeVisible();
-    await expect(page.getByText(localizedProduct.name, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("بطاقة ائتمان أو خصم", { exact: true })).toBeVisible();
-    await expect(page.getByText("محفظة موبايل", { exact: true })).toBeVisible();
-    await expect(page.getByText("InstaPay", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "بطاقة", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "محفظة", exact: true })).toHaveCount(0);
     await expect(page.getByText("الدفع عند الاستلام", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /تأكيد الطلب/ })).toBeVisible();
+    const confirmation = page.getByTestId("confirm-order");
+    await expect(confirmation).toBeDisabled();
+    const quoteResponse = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/orders/checkout/quote");
+    await page.locator('select[name="governorate"]').selectOption({ index: 1 });
+    expect((await quoteResponse).ok()).toBeTruthy();
+    await expect(confirmation).toBeEnabled();
     await expectNoHorizontalOverflow(page);
     expect(
       financialMutations,
@@ -204,7 +207,7 @@ test.describe.serial("Elitedom deployed launch gate", () => {
     const removeResponse = await removeResponsePromise;
     expect(removeResponse.ok(), `Guest-cart cleanup failed with HTTP ${removeResponse.status()}.`).toBeTruthy();
     expect(new URL(removeResponse.url()).origin).toBe(apiOrigin);
-    await expect(page.getByText("السلة جاهزة للهاردوير.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "سلتك فارغة." })).toBeVisible();
     await expectNoHorizontalOverflow(page);
     expect(pageErrors, `Unhandled browser errors: ${pageErrors.join(" | ")}`).toEqual([]);
   });

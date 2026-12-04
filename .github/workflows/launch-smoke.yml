@@ -1,0 +1,66 @@
+name: Staging commercial launch smoke
+on:
+  workflow_dispatch:
+    inputs:
+      release_ref:
+        description: Exact deployed Git commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: staging-commercial-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      API_URL: ${{ vars.API_URL }}
+      RELEASE_REF: ${{ inputs.release_ref }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Check staging configuration and exact release
+        shell: bash
+        run: |
+          test -n "$SITE_URL"
+          test -n "$API_URL"
+          [[ "$RELEASE_REF" =~ ^[a-f0-9]{40}$ ]]
+          test "$RELEASE_REF" = "$(git rev-parse HEAD)"
+      - name: Verify HTTPS and release provenance
+        run: |
+          set -o pipefail
+          python elitedom-store/scripts/live_smoke.py --site-url "$SITE_URL" --api-url "$API_URL" | tee launch-smoke.json
+          python elitedom-store/scripts/verify_release.py --api-url "$API_URL" --release-ref "$RELEASE_REF" | tee release-provenance.json
+      - name: Install locked browser tooling
+        working-directory: elitedom-store/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Verify real catalog, guest cart, checkout quote and cleanup
+        working-directory: elitedom-store/frontend
+        env:
+          ELITEDOM_SITE_URL: ${{ env.SITE_URL }}
+          ELITEDOM_API_URL: ${{ env.API_URL }}
+        run: npx playwright test --config=playwright.launch.config.mjs
+      - name: Preserve launch evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-launch-evidence
+          path: |
+            launch-smoke.json
+            release-provenance.json
+            elitedom-store/frontend/playwright-report
+            elitedom-store/frontend/test-results
+          if-no-files-found: warn
+          retention-days: 14
