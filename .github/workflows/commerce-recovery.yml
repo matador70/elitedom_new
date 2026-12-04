@@ -1,0 +1,138 @@
+name: Commerce Load and Recovery
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "elitedom-store/backend/**"
+      - "elitedom-store/infrastructure/scripts/backup.sh"
+      - "elitedom-store/infrastructure/scripts/restore_drill.sh"
+      - ".github/workflows/commerce-recovery.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commerce-recovery-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  commerce-recovery:
+    name: Bounded COD HTTP load and isolated restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: elitedom-store/backend
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: elitedom
+          POSTGRES_PASSWORD: ci-postgres-password
+          POSTGRES_DB: elitedom_store
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U elitedom -d elitedom_store"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      ENVIRONMENT: development
+      DEBUG: "false"
+      SECRET_KEY: ci-secret-key-with-at-least-32-characters
+      JWT_SECRET_KEY: ci-jwt-secret-key-with-at-least-32-characters
+      POSTGRES_USER: elitedom
+      POSTGRES_PASSWORD: ci-postgres-password
+      POSTGRES_DB: elitedom_store
+      APP_POSTGRES_DB: elitedom_store
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      ODOO_DB: elitedom_odoo_ci
+      ODOO_SYNC_ENABLED: "false"
+      ODOO_WEBHOOKS_ENABLED: "false"
+      REDIS_HOST: 127.0.0.1
+      REDIS_PASSWORD: ci-redis-password
+      RATE_LIMIT_BACKEND: redis
+      RATE_LIMIT_DEFAULT_PER_MINUTE: "1000"
+      PAYMOB_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            elitedom-store/backend/requirements.txt
+            elitedom-store/backend/requirements-dev.txt
+      - name: Install dependencies and migrate fresh database
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m alembic upgrade head
+      - name: Configure isolated Redis authentication
+        run: docker exec "${{ job.services.redis.id }}" redis-cli CONFIG SET requirepass "$REDIS_PASSWORD"
+      - name: Exercise real HTTP COD contention and replay
+        run: |
+          set -euo pipefail
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8765 > "$RUNNER_TEMP/commerce-http.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..40}; do
+            if curl -fsS http://127.0.0.1:8765/health/live >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8765/health/live >/dev/null
+          PYTHONPATH=. python scripts/commerce_load_smoke.py | tee "$RUNNER_TEMP/commerce-load.json"
+      - name: Backup both isolated databases using repository script
+        run: |
+          set -euo pipefail
+          source="${{ job.services.postgres.id }}"
+          docker exec "$source" createdb -U elitedom "$ODOO_DB"
+          # Synthetic ERP fixture; this is not a full live Odoo backup.
+          docker exec "$source" psql -X -v ON_ERROR_STOP=1 -U elitedom -d "$ODOO_DB" \
+            -c "CREATE TABLE res_partner (id integer PRIMARY KEY, name text NOT NULL); INSERT INTO res_partner VALUES (1, 'CI ERP fixture');"
+          docker exec -i -e POSTGRES_HOST=localhost -e POSTGRES_USER=elitedom \
+            -e ODOO_DB="$ODOO_DB" -e APP_POSTGRES_DB="$APP_POSTGRES_DB" \
+            -e BACKUP_DIR=/tmp/ci-backups -e PGPASSWORD="$POSTGRES_PASSWORD" \
+            "$source" bash -s < ../infrastructure/scripts/backup.sh
+          mkdir -p "$RUNNER_TEMP/ci-backups"
+          docker cp "$source:/tmp/ci-backups/." "$RUNNER_TEMP/ci-backups/"
+      - name: Restore into separate network-isolated container and verify data
+        env:
+          EXPECTED_APP_ORDERS: "12"
+          EXPECTED_APP_PRODUCTS: "1"
+          EXPECTED_APP_RESERVATIONS: "12"
+          EXPECTED_ODOO_PARTNERS: "1"
+        run: bash ../infrastructure/scripts/restore_drill.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/ci-backups"
+      - name: Reject incomplete and invalid backup pairs
+        run: |
+          set -euo pipefail
+          missing="$(mktemp -d)"
+          cp "$RUNNER_TEMP/ci-backups/"*_app.sql.gz "$missing/"
+          if bash ../infrastructure/scripts/restore_drill.sh "$GITHUB_WORKSPACE" "$missing"; then
+            echo "Incomplete backup pair accepted"; exit 1
+          fi
+          invalid="$(mktemp -d)"
+          printf 'SELECT * FROM missing_table;\n' | gzip > "$invalid/elitedom_invalid_app.sql.gz"
+          cp "$RUNNER_TEMP/ci-backups/"*_odoo.sql.gz "$invalid/elitedom_invalid_odoo.sql.gz"
+          if bash ../infrastructure/scripts/restore_drill.sh "$GITHUB_WORKSPACE" "$invalid"; then
+            echo "Invalid SQL accepted"; exit 1
+          fi
+      - name: Save bounded-load evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commerce-load-evidence
+          path: ${{ runner.temp }}/commerce-load.json
+          if-no-files-found: ignore
+          retention-days: 7

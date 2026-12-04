@@ -38,3 +38,9 @@ Perform a release/environment-scoped restore drill and record evidence in launch
 ## Change policy
 
 Update this document in the same pull request as any change that alters the described behavior. Documentation must describe implemented behavior separately from planned or provider-dependent work.
+
+## Automated recovery evidence
+
+The paired restore drill uses a new network-isolated PostgreSQL 15 container, requires matching app/Odoo dump names, validates gzip integrity, stops on SQL errors, and checks application migration, order, product, reservation and ERP partner counts. It does not drop databases on the live server. Optional EXPECTED_* counts allow exact reconciliation against a fixture manifest.
+
+The Commerce Load and Recovery workflow exercises 24 concurrent HTTP COD submissions for 12 units, verifies replay without overselling, backs up the isolated application and a synthetic ERP fixture, restores both, and rejects incomplete/invalid backup pairs. CI timing is diagnostic only, not a production SLA or full load benchmark. No production data, full Odoo filestore, off-site encryption, or deployment recovery RPO/RTO has been validated by this workflow.
