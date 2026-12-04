@@ -1,31 +1,40 @@
 name: Import upstream project
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-upstream-once.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   import:
     if: github.repository == 'matador70/elitedom_new' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Import Git history, branches and tags
+      - name: Import tracked project files without modifying workflow definitions
         env:
-          IMPORT_TOKEN: ${{ secrets.IMPORT_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$IMPORT_TOKEN" ]; then
-            echo "Set the repository Actions secret IMPORT_TOKEN first."
-            exit 1
-          fi
-          git init --bare project.git
-          cd project.git
-          git fetch --no-tags https://github.com/mhmdwaelanwr/elitedom-NEW.git '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+          git init project
+          cd project
           git remote add destination https://github.com/matador70/elitedom_new.git
-          auth=$(printf 'x-access-token:%s' "$IMPORT_TOKEN" | base64 -w0)
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags destination refs/heads/main:refs/bootstrap/main
-          test "$(git rev-parse refs/bootstrap/main)" = "$GITHUB_SHA"
-          test "$(git rev-parse refs/bootstrap/main^)" = "987c42bb85965677a9a5d2d5470dde999d979df3"
-          test "$(git ls-tree -r --name-only refs/bootstrap/main)" = "$(printf '%s\n' .github/workflows/import-upstream-once.yml LICENSE)"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push --atomic --force-with-lease=refs/heads/main:"$GITHUB_SHA" destination 'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags destination refs/heads/main:refs/remotes/destination/main
+          base=$(git rev-parse refs/remotes/destination/main)
+          test "$base" = "$GITHUB_SHA"
+          test "$(git rev-parse "$base^")" = "21af6a851fc2dffc5e97bc521171f4cf44e3c616"
+          test "$(git ls-tree -r --name-only "$base")" = "$(printf '%s\n' .github/workflows/import-upstream-once.yml LICENSE)"
+          git fetch --no-tags https://github.com/mhmdwaelanwr/elitedom-NEW.git refs/heads/main:refs/remotes/upstream/main
+          src=$(git rev-parse refs/remotes/upstream/main)
+          git read-tree "$src"
+          git ls-files -z .github/workflows | git update-index --force-remove -z --stdin
+          git ls-tree -r "$base" -- .github/workflows | git update-index --index-info
+          tree=$(git write-tree)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          commit=$(printf 'Import upstream project at %s\n' "$src" | git commit-tree "$tree" -p "$base" -p "$src")
+          git diff --exit-code "$src" "$commit" -- . ':(exclude).github/workflows/**'
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push destination "$commit:refs/heads/main"
