@@ -63,8 +63,29 @@ jobs:
       - name: Lint backend
         run: python -m ruff check .
 
-      - name: Test backend
-        run: python -m pytest app/tests -q
+      - name: Test backend and report coverage
+        run: python -m pytest app/tests -q --cov=app --cov-report=term-missing
+
+      # Collect a baseline before making legacy typing debt a blocking gate.
+      - name: Backend type-check baseline (advisory)
+        continue-on-error: true
+        run: python -m mypy app/
+
+      - name: Dependency vulnerability baseline (advisory)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -m pip_audit --local
+
+  repository-hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python elitedom-store/scripts/check_repository_hygiene.py
 
   migrations:
     name: PostgreSQL migration smoke test
@@ -242,7 +263,18 @@ jobs:
           node-version: "22"
 
       - name: Install frontend dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
+
+      - name: Verify frontend structure
+        run: npm run check:design-system
+
+      - name: Test frontend business rules
+        run: npm run test:unit
+
+      - name: npm vulnerability baseline (advisory)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: npm audit --audit-level=high
 
       - name: Lint React/Vite frontend
         run: npm run lint
