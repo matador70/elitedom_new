@@ -6,7 +6,7 @@ Per FR-CART-001 to FR-ORD-004.
 
 import logging
 from datetime import UTC, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import Optional
 from uuid import uuid4
 
@@ -29,6 +29,7 @@ from app.models import (
     SaleOrder,
     SaleOrderLine,
 )
+from app.modules.orders.pricing import calculate_quote, cart_pricing
 from app.modules.orders.schemas import (
     AddToCartRequest,
     CartItemSchema,
@@ -52,20 +53,6 @@ from app.shared.schemas import OrderState, PaymentMethod
 
 logger = logging.getLogger(__name__)
 
-# Governorate shipping rates (EGP) per FR-CART-004
-GOVERNORATE_SHIPPING_RATES: dict[str, Decimal] = {
-    "Cairo": Decimal("150.00"),
-    "Giza": Decimal("50.00"),
-    "Alexandria": Decimal("75.00"),
-    "Qalyubia": Decimal("60.00"),
-    "Dakahlia": Decimal("80.00"),
-    "Sharqia": Decimal("80.00"),
-    "Red Sea": Decimal("150.00"),
-    "Aswan": Decimal("150.00"),
-    "Luxor": Decimal("120.00"),
-}
-DEFAULT_SHIPPING_RATE = Decimal("100.00")
-MONEY_QUANTUM = Decimal("0.01")
 ELECTRONIC_PAYMENT_METHODS = {
     PaymentMethod.CREDIT_CARD,
     PaymentMethod.MOBILE_WALLET,
@@ -286,49 +273,6 @@ class OrderService:
 
     # ── Checkout Orchestration ───────────────────────────────────────────────
 
-    @staticmethod
-    def _cart_pricing(
-        cart: Cart, products_by_id: dict[int, ProductTemplate]
-    ) -> tuple[Decimal, dict[int, int], bool]:
-        subtotal = Decimal("0.00")
-        is_dropship_order = False
-        requested_quantities: dict[int, int] = {}
-        for item in cart.items:
-            prod = products_by_id.get(item.product_id)
-            if not prod or not prod.is_active:
-                raise ResourceNotFoundError("Product", item.product_id)
-            requested_quantities[item.product_id] = (
-                requested_quantities.get(item.product_id, 0) + item.quantity
-            )
-            if prod.is_dropship_enabled:
-                is_dropship_order = True
-            subtotal += prod.list_price * item.quantity
-
-        for product_id, quantity in requested_quantities.items():
-            prod = products_by_id[product_id]
-            if prod.stock_qty < quantity and not prod.is_dropship_enabled:
-                raise InsufficientStockError(prod.sku, quantity, prod.stock_qty)
-
-        return subtotal, requested_quantities, is_dropship_order
-
-    @staticmethod
-    def _calculate_quote(subtotal: Decimal, governorate: str) -> CheckoutQuoteResponse:
-        shipping_fee = GOVERNORATE_SHIPPING_RATES.get(
-            governorate, DEFAULT_SHIPPING_RATE
-        )
-        tax = ((subtotal + shipping_fee) * Decimal("0.14")).quantize(
-            MONEY_QUANTUM, rounding=ROUND_HALF_UP
-        )
-        total = (subtotal + shipping_fee + tax).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP)
-
-        return CheckoutQuoteResponse(
-            amount_subtotal=subtotal,
-            amount_shipping=shipping_fee,
-            amount_tax=tax,
-            amount_total=total,
-            currency="EGP",
-        )
-
     async def checkout_quote(
         self, governorate: str, partner_id: Optional[int] = None,
         session_id: Optional[str] = None,
@@ -339,8 +283,8 @@ class OrderService:
         if not cart or not cart.items:
             raise ResourceNotFoundError("Cart", self._cart_identifier(partner_id, session_id))
         products_by_id = await self._products_by_id(cart.items)
-        subtotal, _, _ = self._cart_pricing(cart, products_by_id)
-        return self._calculate_quote(subtotal, governorate)
+        subtotal, _, _ = cart_pricing(cart, products_by_id)
+        return calculate_quote(subtotal, governorate)
 
     async def checkout(
         self,
@@ -377,10 +321,10 @@ class OrderService:
             raise ResourceNotFoundError("Cart", cart_identifier)
 
         products_by_id = await self._products_by_id(cart.items)
-        subtotal, requested_quantities, is_dropship_order = self._cart_pricing(
+        subtotal, requested_quantities, is_dropship_order = cart_pricing(
             cart, products_by_id
         )
-        quote = self._calculate_quote(subtotal, request.shipping_governorate)
+        quote = calculate_quote(subtotal, request.shipping_governorate)
         shipping_fee, tax, total = quote.amount_shipping, quote.amount_tax, quote.amount_total
         if request.expected_total is not None and request.expected_total != total:
             raise ResourceConflictError("Checkout total changed. Review the updated quote.")
