@@ -15,8 +15,8 @@ function source(relativePath) {
 }
 
 const pages = [
-  { node: "33:219", name: "Storefront / Final / EN", file: "src/pages/HomePage.tsx", signatures: ["el-hero", "el-category-rail", "el-curated", "el-outcomes", "el-b2b-editorial", "SocialDock", "StoreFooter"] },
-  { node: "83:339", name: "Storefront / Final / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["locale === \"ar\"", "document.documentElement.dir", "mobileTitle", "mobileCuratedTitle"] },
+  { node: "3:76", name: "Commercial V2 / Home / EN", file: "src/pages/HomePage.tsx", signatures: ["el-retail-hero", "el-retail-benefits", "el-retail-categories", "el-retail-products", "StoreFooter", "fetchRichCatalog"] },
+  { node: "3:510", name: "Commercial V2 / Home / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["locale === \"ar\"", "useStoreLocale", "el-retail-categories", "el-retail-products"] },
   { node: "37:207", name: "Catalog / Final / EN", file: "src/pages/CatalogPage.tsx", signatures: ["el-catalog-intro", "el-catalog-toolbar", "el-filter-rail", "el-catalog-grid"] },
   { node: "157:259", name: "Catalog / States / Results / EN", file: "src/pages/CatalogPage.tsx", signatures: ["status: \"loading\"", "status: \"error\"", "visibleProducts.length === 0", "resetFilters"] },
   { node: "38:39", name: "PDP / Final / EN", file: "src/pages/ProductDetailPage.tsx", signatures: ["el-pdp-hero", "el-pdp-main-media", "el-pdp-technical", "el-pdp-related"] },

@@ -10,6 +10,7 @@ async function replaceFile(file, transform) {
   await writeFile(file, after);
 }
 
+await writeFile(".env.production.local", "VITE_STATIC_PREVIEW=true\n");
 await replaceFile("src/router.tsx", (source) => {
   if (!source.includes("createBrowserRouter([")) throw new Error("Router shape changed");
   return source.replaceAll("createBrowserRouter", "createHashRouter");
@@ -36,4 +37,4 @@ await replaceFile("src/lib/catalog.ts", (source) => {
 
 await replaceFile("index.html", (source) => source
   .replace("<head>", '<head>\n    <meta name="robots" content="noindex,nofollow" />\n    <meta http-equiv="Content-Security-Policy" content="connect-src \'none\'; form-action \'none\'; object-src \'none\'" />')
-  .replace('<div id="root"></div>', '<aside style="position:relative;z-index:9999;padding:10px 16px;background:#f6d66b;color:#17212b;text-align:center;font:600 13px system-ui">ELITEDOM — DEMO PREVIEW / معاينة تجريبية · لا يوجد شراء أو دفع حقيقي · الصور بديلة</aside><div id="root"></div>'));
+  .replace('<div id="root"></div>', '<aside class="el-retail-preview-notice">ELITEDOM — DEMO PREVIEW / معاينة تجريبية · لا يوجد شراء أو دفع حقيقي · الصور بديلة</aside><div id="root"></div>'));

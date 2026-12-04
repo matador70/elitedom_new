@@ -12,6 +12,7 @@ import "@/styles/p20-completeness.css";
 import "@/styles/storefront-commerce-hardening.css";
 import "@/styles/premium-store-shell.css";
 import "@/styles/commercial-v2.css";
+import "@/styles/figma-retail.css";
 
 const root = document.getElementById("root");
 

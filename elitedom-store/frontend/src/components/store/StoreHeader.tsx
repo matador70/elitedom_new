@@ -26,15 +26,15 @@ type StoreHeaderProps = {
 
 const copy = {
   en: {
-    search: "Search products, brands or specs",
-    hardware: "Hardware",
+    search: "Search products, brands or models",
+    hardware: "Shop categories",
     navigation: [
       ["All products", "/catalog"],
       ["Accessories", "/catalog?category=peripherals"],
       ["Gaming", "/catalog?category=gaming"],
       ["Audio", "/catalog?category=audio"],
       ["Computers", "/catalog?category=computers"],
-      ["Business", "/business"],
+      ["Networking", "/catalog?category=networking"],
     ],
     utility: [
       ["delivery", "Shipping confirmed at checkout"],
@@ -54,15 +54,15 @@ const copy = {
     cartErrorMessage: "We could not load your cart. Your progress is safe.",
   },
   ar: {
-    search: "ابحث عن منتج أو براند أو مواصفة",
-    hardware: "الهاردوير",
+    search: "ابحث عن منتج أو ماركة",
+    hardware: "تسوق حسب القسم",
     navigation: [
       ["كل المنتجات", "/catalog"],
       ["الإكسسوارات", "/catalog?category=peripherals"],
       ["الجيمينج", "/catalog?category=gaming"],
       ["الصوتيات", "/catalog?category=audio"],
       ["الكمبيوتر", "/catalog?category=computers"],
-      ["الشركات", "/business"],
+      ["الشبكات", "/catalog?category=networking"],
     ],
     utility: [
       ["delivery", "الشحن يتأكد عند إتمام الطلب"],
@@ -81,16 +81,6 @@ const copy = {
     cartErrorTitle: "في حاجة محتاجة انتباه",
     cartErrorMessage: "مقدرناش نحمل السلة، لكن تقدمك محفوظ.",
   },
-} as const;
-
-const searchButtonStyle = {
-  appearance: "none",
-  display: "grid",
-  placeItems: "center",
-  padding: 0,
-  border: 0,
-  background: "transparent",
-  cursor: "pointer",
 } as const;
 
 export function StoreHeader({ locale, onLocaleChange }: StoreHeaderProps) {
@@ -228,93 +218,20 @@ export function StoreHeader({ locale, onLocaleChange }: StoreHeaderProps) {
 
   return (
     <>
-      <header className="el-store-header" data-testid="store-header">
-        <div className="el-store-header__utility">
-          <div className="el-store-header__utility-trust">
-            {labels.utility.map(([icon, label]) => (
-              <span key={label}>
-                <StoreIcon name={icon} size={13} />
-                {label}
-              </span>
-            ))}
-          </div>
-          <Link className="el-store-header__business-link" to="/business">
-            <StoreIcon name="briefcase" size={14} />
-            <span>{labels.businessCta}</span>
-            <StoreIcon name="arrow" size={13} />
-          </Link>
+      <header className="el-store-header el-retail-header" data-testid="store-header" data-node-id="9:464">
+        <div className="el-retail-utility"><strong>{locale === "ar" ? "مصر · جنيه مصري" : "EGYPT / EGP"}</strong><Link to="/account/orders">{locale === "ar" ? "الدفع عند الاستلام · دعم الطلبات" : "Cash on delivery · Order support"}</Link></div>
+        <div className="el-retail-desktop">
+          <Link aria-label={labels.home} to="/"><ElitedomBrand /></Link>
+          <form className="el-retail-search" role="search" onSubmit={submitSearch}><StoreIcon name="search" size={20} /><input aria-label={labels.search} value={query} onChange={event => setQuery(event.target.value)} placeholder={labels.search} type="search" /><button type="submit">{locale === "ar" ? "بحث" : "Search"}</button></form>
+          <div className="el-retail-actions"><button aria-label={locale === "en" ? "Switch to Arabic" : "Switch to English"} className="el-retail-language" onClick={() => changeLocale()} type="button">{locale === "en" ? "العربية" : "EN"}</button><ThemeToggle className="el-retail-icon" locale={locale} /><Link aria-label={labels.account} className="el-retail-icon" to="/account"><StoreIcon name="account" size={20} /></Link><Link aria-label={locale === "ar" ? "المفضلة" : "Saved items"} className="el-retail-icon" to="/account?section=saved"><StoreIcon name="heart" size={20} /></Link><button aria-label={labels.cart} className="el-retail-icon el-cart-button" onClick={() => void openCart()} type="button"><StoreIcon name="cart" size={20} />{cartCount > 0 ? <span className="el-cart-count">{cartCount > 99 ? "99+" : cartCount}</span> : null}</button></div>
         </div>
-
-        <div className="el-store-header__main">
-          <div className="el-store-header__left">
-            <Link aria-label={labels.home} className="el-store-header__brand" to="/">
-              <span className="el-store-header__desktop-brand"><ElitedomBrand /></span>
-            </Link>
-
-            <nav aria-label={labels.primary} className="el-store-header__nav">
-              <button aria-expanded={megaOpen} className={`el-store-header__hardware${catalogueActive ? " is-active" : ""}`} onClick={() => { setMegaOpen((open) => !open); setSearchOpen(false); setCartOpen(false); }} type="button">
-                {labels.hardware}<StoreIcon name="chevron" size={14} />
-              </button>
-              {labels.navigation.map(([label, href]) => (
-                <Link aria-current={activeHref(href) ? "page" : undefined} className={activeHref(href) ? "is-active" : undefined} to={href} key={label}>
-                  {label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-
-          <div className="el-store-header__actions">
-            <form className="el-store-search" onSubmit={submitSearch} role="search">
-              <button aria-label={labels.search} className="el-store-search__submit" style={searchButtonStyle} type="submit">
-                <StoreIcon name="search" size={18} />
-              </button>
-              <input
-                aria-label={labels.search}
-                onChange={(event) => setQuery(event.target.value)}
-                onFocus={() => { setSearchOpen(true); setSearchLoading(true); setMegaOpen(false); setCartOpen(false); }}
-                placeholder={labels.search}
-                type="search"
-                value={query}
-              />
-              <span aria-hidden="true" className="el-store-search__shortcut">↵</span>
-            </form>
-
-            <div className="el-store-header__action-cluster">
-              <button aria-label={locale === "en" ? "Switch to Arabic" : "Switch to English"} className="el-icon-button el-locale-button" onClick={() => changeLocale()} type="button">
-                {nextLocale === "ar" ? "AR" : "EN"}
-              </button>
-              <ThemeToggle className="el-icon-button" locale={locale} />
-              <Link aria-label={labels.account} className="el-icon-button" to="/account"><StoreIcon name="account" size={19} /></Link>
-              <button aria-label={labels.cart} className="el-icon-button el-cart-button" onClick={() => void openCart()} type="button">
-                <StoreIcon name="cart" size={19} />
-                {cartCount > 0 ? <span className="el-cart-count">{cartCount > 99 ? "99+" : cartCount}</span> : null}
-              </button>
-            </div>
-          </div>
-
-          <div className="el-store-header__mobile-row">
-            <div className="el-store-header__mobile-brand-group">
-              <Link aria-label={labels.home} className="el-store-header__mobile-brand" to="/"><ElitedomBrand compact /></Link>
-              <button aria-expanded={mobileOpen} aria-label={mobileOpen ? labels.closeMenu : labels.menu} className="el-icon-button el-menu-button" onClick={() => { setMobileOpen(true); setSearchOpen(false); setCartOpen(false); }} ref={menuButtonRef} type="button"><StoreIcon name="menu" size={20} /></button>
-            </div>
-            <div className="el-store-header__mobile-actions">
-              <button aria-label={labels.search} className="el-icon-button" onClick={() => { setSearchOpen(true); setSearchLoading(true); setCartOpen(false); }} type="button"><StoreIcon name="search" size={20} /></button>
-              <button aria-label={locale === "en" ? "Switch to Arabic" : "Switch to English"} className="el-icon-button el-locale-button" onClick={() => changeLocale()} type="button">
-                {nextLocale === "ar" ? "AR" : "EN"}
-              </button>
-              <ThemeToggle className="el-icon-button" locale={locale} />
-              <Link aria-label={labels.account} className="el-icon-button" to="/account"><StoreIcon name="account" size={20} /></Link>
-              <button aria-label={labels.cart} className="el-icon-button el-cart-button" onClick={() => void openCart()} type="button">
-                <StoreIcon name="cart" size={20} />
-                {cartCount > 0 ? <span className="el-cart-count">{cartCount > 99 ? "99+" : cartCount}</span> : null}
-              </button>
-            </div>
-          </div>
+        <nav aria-label={labels.primary} className="el-retail-nav"><button aria-expanded={megaOpen} className={catalogueActive ? "is-active" : ""} onClick={() => { setMegaOpen(open => !open); setSearchOpen(false); setCartOpen(false); }} type="button"><StoreIcon name="menu" size={19} />{labels.hardware}</button>{labels.navigation.map(([label,href]) => <Link aria-current={activeHref(href) ? "page" : undefined} key={href} to={href}>{label}</Link>)}<Link className="el-retail-support" to="/account/orders">{locale === "ar" ? "دعم الطلبات" : "Order support"}</Link></nav>
+        <div className="el-retail-mobile">
+          <div className="el-retail-mobile-row"><Link aria-label={labels.home} to="/"><ElitedomBrand /></Link><div className="el-retail-actions"><button ref={menuButtonRef} aria-label={labels.menu} aria-expanded={mobileOpen} className="el-retail-icon" onClick={() => { setMobileOpen(true); setSearchOpen(false); setCartOpen(false); }} type="button"><StoreIcon name="menu" size={20} /></button><button aria-label={locale === "en" ? "Switch to Arabic" : "Switch to English"} className="el-retail-language" onClick={() => changeLocale()} type="button">{nextLocale === "ar" ? "AR" : "EN"}</button><ThemeToggle className="el-retail-icon" locale={locale} /><button aria-label={labels.cart} className="el-retail-icon el-cart-button" onClick={() => void openCart()} type="button"><StoreIcon name="cart" size={20} />{cartCount > 0 ? <span className="el-cart-count">{cartCount > 99 ? "99+" : cartCount}</span> : null}</button></div></div>
+          <form className="el-retail-search" role="search" onSubmit={submitSearch}><StoreIcon name="search" size={20} /><input aria-label={labels.search} value={query} onChange={event => setQuery(event.target.value)} placeholder={labels.search} type="search" /><button type="submit">{locale === "ar" ? "بحث" : "Search"}</button></form>
         </div>
-
         {megaOpen ? <MegaMenu featured={searchResults[0]} locale={locale} onClose={() => setMegaOpen(false)} /> : null}
       </header>
-
       {portalRoot && searchOpen ? createPortal(
         <div className="el-store-layer is-search" onMouseDown={(event) => { if (event.target === event.currentTarget) setSearchOpen(false); }}>
           <SearchOverlay loading={searchLoading} locale={locale} onClose={() => setSearchOpen(false)} onQueryChange={setQuery} onSearchAll={searchAll} products={searchResults} query={query} />

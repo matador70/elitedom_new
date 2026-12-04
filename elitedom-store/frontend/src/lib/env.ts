@@ -15,6 +15,7 @@ export const clientEnv = Object.freeze({
     readString(import.meta.env.VITE_SITE_URL, "http://localhost:3000"),
   ),
   mediaUrl: withoutTrailingSlash(readString(import.meta.env.VITE_MEDIA_URL)),
+  staticPreview: import.meta.env.VITE_STATIC_PREVIEW === "true",
   demoCatalogFallback: import.meta.env.VITE_DEMO_CATALOG_FALLBACK === "true",
   googleClientId: readString(import.meta.env.VITE_GOOGLE_CLIENT_ID),
   appleClientId: readString(import.meta.env.VITE_APPLE_CLIENT_ID),
