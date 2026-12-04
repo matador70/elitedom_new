@@ -5,6 +5,7 @@ import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreIcon, type StoreIconName } from "@/components/store/StoreIcon";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
+import { ApiError } from "@/lib/api";
 import { restoreSession } from "@/lib/auth-session";
 import { cartSubtotal, loadGuestCart, type GuestCartSnapshot } from "@/lib/cart-data";
 import { fetchCheckoutQuote, submitRoutedCheckout, type CheckoutQuote } from "@/lib/checkout-api";
@@ -96,6 +97,7 @@ export function CheckoutPage() {
   const [payment, setPayment] = useState<PaymentChoice>("cod");
   const [governorate, setGovernorate] = useState("");
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
+  const [pendingRetry, setPendingRetry] = useState<CheckoutDetails | null>(null);
   const [quoteError, setQuoteError] = useState(false);
   const [quoteRetry, setQuoteRetry] = useState(0);
   const [submitState, setSubmitState] = useState<SubmitState>({ status: "idle" });
@@ -163,8 +165,13 @@ export function CheckoutPage() {
       paymentMethod: payment === "cod" ? "cash_on_delivery" : payment === "card" ? "credit_card" : "mobile_wallet",
       useLoyaltyPoints: false,
       expectedTotal: quote.amount_total,
+      checkoutCartId: quote.cart_id,
     };
+    await submitOrder(details);
+  }
 
+  async function submitOrder(details: CheckoutDetails) {
+    if (!snapshot) return;
     setSubmitState({ status: "submitting" });
     try {
       const result: CheckoutResult & { orderId: number } = await submitRoutedCheckout(details, snapshot.session, snapshot.sessionId);
@@ -173,10 +180,15 @@ export function CheckoutPage() {
         window.location.assign(result.paymentGatewayUrl);
         return;
       }
-      if (payment === "cod") setSubmitState({ status: "success", orderId: result.orderId, orderNumber: result.orderNumber });
+      setPendingRetry(null);
+      if (details.paymentMethod === "cash_on_delivery") setSubmitState({ status: "success", orderId: result.orderId, orderNumber: result.orderNumber });
       else setSubmitState({ status: "pending", orderId: result.orderId, orderNumber: result.orderNumber });
-    } catch {
-      setSubmitState({ status: "error", message: text.submitError });
+    } catch (error) {
+      const ambiguous = details.paymentMethod === "cash_on_delivery" && (!(error instanceof ApiError) || error.status === 0 || error.status >= 500);
+      setPendingRetry(ambiguous ? details : null);
+      setSubmitState({ status: "error", message: ambiguous
+        ? (locale === "ar" ? "تعذر تأكيد نتيجة الطلب. أعد المحاولة لنفس الطلب دون إنشاء سلة جديدة." : "The order result is uncertain. Retry the same order without creating a new cart.")
+        : text.submitError });
     }
   }
 
@@ -188,7 +200,7 @@ export function CheckoutPage() {
           <CheckoutResultPanel
             authenticated={Boolean(snapshot?.session)}
             locale={locale}
-            onRetry={() => { setQuote(null); setQuoteError(false); setQuoteRetry((value) => value + 1); setSubmitState({ status: "idle" }); }}
+            onRetry={() => { if (pendingRetry) { void submitOrder(pendingRetry); return; } setQuote(null); setQuoteError(false); setQuoteRetry((value) => value + 1); setSubmitState({ status: "idle" }); }}
             state={submitState as Exclude<SubmitState, { status: "idle" } | { status: "submitting" }>}
             total={subtotal}
           />
@@ -214,7 +226,7 @@ export function CheckoutPage() {
                   <PanelHeading number="01" title={text.delivery} />
                   <div className="el-checkout-fields">
                     <CheckoutField autoComplete="name" icon="account" label={text.fullName} name="fullName" placeholder={text.fullNamePlaceholder} required />
-                    <CheckoutField autoComplete="email" icon="mail" inputMode="email" label={text.email} name="email" placeholder={text.emailPlaceholder} required type="email" />
+                    <CheckoutField autoComplete="email" icon="mail" inputMode="email" label={payment === "cod" ? (locale === "ar" ? "البريد الإلكتروني (اختياري)" : "Email address (optional)") : text.email} name="email" placeholder={text.emailPlaceholder} required={payment !== "cod"} type="email" />
                     <div className="el-checkout-fields__two">
                       <CheckoutField autoComplete="tel" icon="phone" inputMode="tel" label={text.phone} name="phone" pattern="^(?:\+20|0)1[0125][0-9]{8}$" placeholder={text.phonePlaceholder} required type="tel" />
                       <GovernorateField label={text.governorate} locale={locale} placeholder={text.governoratePlaceholder} value={governorate} onChange={selectGovernorate} />

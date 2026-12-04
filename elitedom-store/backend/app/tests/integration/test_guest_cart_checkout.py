@@ -369,6 +369,7 @@ async def test_checkout_quote_is_owner_scoped_and_rejects_stale_total(
     quote = await client.get(f"{quote_path}?governorate=Cairo&session_id={session_id}")
     assert quote.status_code == 200
     assert quote.json() == {
+        "cart_id": quote.json()["cart_id"],
         "amount_subtotal": "6000.00",
         "amount_shipping": "150.00",
         "amount_tax": "861.00",
@@ -440,6 +441,8 @@ async def test_phone_only_cod_is_isolated_and_requires_confirmed_quote(
     assert missing.status_code == 422
     assert await db_session.scalar(select(func.count(SaleOrder.id))) == 0
     payload["expected_total"] = quote.json()["amount_total"]
+    assert (await client.post(path, json=payload)).status_code == 422
+    payload["checkout_cart_id"] = quote.json()["cart_id"]
     placed = await client.post(path, json=payload)
     assert placed.status_code == 201, placed.text
     order = placed.json()["order"]
@@ -449,7 +452,13 @@ async def test_phone_only_cod_is_isolated_and_requires_confirmed_quote(
     assert guest is not None
     assert guest.email.endswith("@guest.elitedom.local")
     assert guest.password_hash is None and not guest.email_verified
-    assert (await client.post(path, json=payload)).status_code == 404
+    retry = await client.post(path, json=payload)
+    assert retry.status_code == 201, retry.text
+    assert retry.json()["order"]["id"] == order["id"]
+    assert retry.json()["replayed"] is True
+    assert (await client.post(path, json={**payload, "shipping_address": "16 Cairo Street"})).status_code == 409
+    other_path = "/api/v1/orders/checkout?session_id=unrelated-guest"
+    assert (await client.post(other_path, json=payload)).status_code == 404
     await db_session.refresh(product)
     assert product.stock_qty == 3
 

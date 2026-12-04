@@ -67,6 +67,7 @@ class CheckoutRequest(BaseModel):
     payment_method: PaymentMethod = PaymentMethod.COD
     use_loyalty_points: bool = False
     expected_total: Optional[Decimal] = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    checkout_cart_id: Optional[int] = Field(default=None, ge=1)
     notes: Optional[str] = Field(default=None, max_length=2000)
     # ``guest_*`` aliases keep the public API intuitive for clients that use
     # guest-specific naming while the canonical field names remain customer_*.
@@ -153,6 +154,7 @@ class SaleOrderResponse(BaseModel):
 
 
 class CheckoutQuoteResponse(BaseModel):
+    cart_id: Optional[int] = None
     amount_subtotal: Decimal
     amount_shipping: Decimal
     amount_tax: Decimal
@@ -162,6 +164,7 @@ class CheckoutQuoteResponse(BaseModel):
 
 class CheckoutResponse(BaseModel):
     order: SaleOrderResponse
+    replayed: bool = False
     payment_gateway_url: Optional[str] = None
     payment_provider: Optional[str] = None
     payment_attempt_id: Optional[str] = None

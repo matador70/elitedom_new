@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from app.database import async_session_factory
 from app.main import app
 from app.models import Partner, ProductTemplate, SaleOrder
+from app.modules.fulfillment.cancellation import OrderCancellationService
 
 
 async def main() -> None:
@@ -46,9 +47,13 @@ async def main() -> None:
         )
         assert quote.status_code == 200, quote.text
         payload["expected_total"] = quote.json()["amount_total"]
+        payload["checkout_cart_id"] = quote.json()["cart_id"]
         path = f"/api/v1/orders/checkout?session_id={session_id}"
         results = await asyncio.gather(*(client.post(path, json=payload) for _ in range(2)))
-        assert sorted(r.status_code for r in results) == [201, 404], [r.text for r in results]
+        assert all(r.status_code == 201 for r in results), [r.text for r in results]
+        assert len({r.json()["order"]["id"] for r in results}) == 1
+        assert sorted(r.json()["replayed"] for r in results) == [False, True]
+        order_id = results[0].json()["order"]["id"]
 
     async with async_session_factory() as db:
         count = await db.scalar(
@@ -57,7 +62,23 @@ async def main() -> None:
         assert count == 1, count
         product = await db.get(ProductTemplate, product_id)
         assert product is not None and product.stock_qty == 3
-    print("PostgreSQL concurrent checkout passed: one order, one stock decrement.")
+        cancellation = await OrderCancellationService(db).cancel(order_id, reason="CI cancellation")
+        assert cancellation["released_quantity"] == 1
+        await db.commit()
+
+    async with async_session_factory() as db:
+        repeated = await OrderCancellationService(db).cancel(order_id, reason="CI replay")
+        assert repeated["released_quantity"] == 0
+        await db.commit()
+        product = await db.get(ProductTemplate, product_id)
+        assert product is not None and product.stock_qty == 4
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://checkout-ci") as client:
+        replay = await client.post(path, json=payload)
+        assert replay.status_code == 201 and replay.json()["replayed"] is True, replay.text
+        assert replay.json()["order"]["id"] == order_id
+        assert replay.json()["order"]["state"] == "cancel"
+    print("PostgreSQL concurrent COD checkout, replay and cancellation passed.")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ function checkoutPath(guestSessionId: string | null | undefined, session?: Custo
 }
 
 export type CheckoutQuote = {
+  cart_id: number;
   amount_subtotal: string;
   amount_shipping: string;
   amount_tax: string;
@@ -45,7 +46,7 @@ export async function fetchCheckoutQuote(
   });
   if (!response.ok) throw new ApiError("Could not calculate checkout totals.", response.status);
   const quote = await response.json() as CheckoutQuote;
-  if (quote.currency !== "EGP" || ![quote.amount_subtotal, quote.amount_shipping, quote.amount_tax, quote.amount_total].every(
+  if (!Number.isInteger(quote.cart_id) || quote.cart_id < 1 || quote.currency !== "EGP" || ![quote.amount_subtotal, quote.amount_shipping, quote.amount_tax, quote.amount_total].every(
     (value) => typeof value === "string" && /^\d+(\.\d{1,2})?$/.test(value),
   )) throw new ApiError("Invalid checkout quote.", 502);
   return quote;
@@ -76,13 +77,14 @@ export async function submitRoutedCheckout(
       },
       body: JSON.stringify({
         customer_name: details.fullName,
-        customer_email: details.email,
+        customer_email: details.email || null,
         customer_mobile: details.phone,
         shipping_address: `${details.fullName}\n${details.phone}\n${details.shippingAddress}`,
         shipping_governorate: details.governorate,
         payment_method: paymentMethod,
         use_loyalty_points: details.useLoyaltyPoints,
         expected_total: details.expectedTotal,
+        checkout_cart_id: paymentMethod === "cod" ? details.checkoutCartId : undefined,
         notes: details.notes || null,
       }),
     });

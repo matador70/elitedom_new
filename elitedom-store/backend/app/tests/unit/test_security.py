@@ -4,9 +4,11 @@ Unit tests for security utilities (password hashing, JWT, HMAC verification).
 
 from datetime import timedelta
 
+import jwt
 import pytest
 
-from app.shared.exceptions import TokenExpiredError
+from app.config import get_settings
+from app.shared.exceptions import InvalidCredentialsError, TokenExpiredError
 from app.shared.security import (
     create_access_token,
     decode_token,
@@ -52,3 +54,13 @@ def test_hmac_signature_verification():
 
     assert verify_hmac_signature(payload, valid_sig, secret) is True
     assert verify_hmac_signature(payload, "invalid_signature_hex", secret) is False
+
+
+def test_jwt_rejects_missing_expiration_and_unapproved_algorithm():
+    settings = get_settings()
+    no_exp = jwt.encode({"sub": "123"}, settings.jwt_secret_key, algorithm="HS256")
+    with pytest.raises(InvalidCredentialsError):
+        decode_token(no_exp)
+    unsigned = jwt.encode({"sub": "123", "exp": 4102444800}, key="", algorithm="none")
+    with pytest.raises(InvalidCredentialsError):
+        decode_token(unsigned)
