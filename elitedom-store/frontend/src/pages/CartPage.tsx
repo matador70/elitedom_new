@@ -200,7 +200,7 @@ export function CartPage() {
     <div className="el-v51-page">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-v51-main">
+        <main id="store-main" tabIndex={-1} className="el-v51-main">
           <h1>{text.title}</h1>
           {loading ? (
             <p role="status">{text.loading}</p>

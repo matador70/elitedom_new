@@ -146,7 +146,7 @@ export function CheckoutPage() {
     <div className="el-v51-page">
       <div className="el-storefront__shell">
         <CheckoutHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-v51-main">
+        <main id="store-main" tabIndex={-1} className="el-v51-main">
           {result ? (
             <section className="el-v51-panel el-v51-confirmation" role="status">
               <StoreIcon

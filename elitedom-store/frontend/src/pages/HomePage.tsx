@@ -1,3 +1,4 @@
+import { useStoreSeo } from "@/lib/store-seo";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ProductCard } from "@/components/store/ProductCard";
@@ -16,6 +17,7 @@ export function HomePage() {
   const [status, setStatus] = useState("loading");
   const [retry, setRetry] = useState(0);
   const ar = locale === "ar";
+  useStoreSeo("/", ar ? "كل احتياجاتك التقنية" : "Everyday technology");
   useEffect(() => {
     let active = true;
     fetchRichCatalog({ locale, limit: 8 })
@@ -36,7 +38,7 @@ export function HomePage() {
     <div className="el-storefront el-glass-home" data-node-id="45:2972">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main className="el-glass-home__main">
+        <main id="store-main" tabIndex={-1} className="el-glass-home__main">
           <section className="el-glass-intro">
             <h1>{ar ? "كل احتياجاتك التقنية" : "Find your everyday tech"}</h1>
             <p>

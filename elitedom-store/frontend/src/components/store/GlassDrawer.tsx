@@ -22,6 +22,9 @@ export function GlassDrawer({
     const previous = returnFocus?.current ?? document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const root = document.getElementById("root");
+    const wasInert = root?.inert ?? false;
+    if (root) root.inert = true;
     const controls = () =>
       Array.from(
         panel.current?.querySelectorAll<HTMLElement>(
@@ -51,6 +54,7 @@ export function GlassDrawer({
     return () => {
       document.removeEventListener("keydown", key);
       document.body.style.overflow = overflow;
+      if (root) root.inert = wasInert;
       previous?.focus();
     };
   }, [returnFocus]);
