@@ -5,13 +5,17 @@ on:
     paths:
       - 'elitedom-store/frontend/**'
       - '.github/workflows/pages-preview.yml'
+  pull_request:
+    paths:
+      - 'elitedom-store/frontend/**'
+      - '.github/workflows/pages-preview.yml'
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages-preview
+  group: pages-preview-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -64,9 +68,11 @@ jobs:
           path: elitedom-store/frontend/dist-preview
           retention-days: 7
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: elitedom-store/frontend/dist-preview
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

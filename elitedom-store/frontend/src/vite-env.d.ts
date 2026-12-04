@@ -2,6 +2,11 @@
 
 interface ImportMetaEnv {
   readonly VITE_STATIC_PREVIEW?: string;
+  readonly VITE_SOCIAL_X_URL?: string;
+  readonly VITE_SOCIAL_INSTAGRAM_URL?: string;
+  readonly VITE_SOCIAL_FACEBOOK_URL?: string;
+  readonly VITE_SOCIAL_YOUTUBE_URL?: string;
+  readonly VITE_SOCIAL_TIKTOK_URL?: string;
   readonly VITE_API_URL?: string;
   readonly VITE_SITE_URL?: string;
   readonly VITE_MEDIA_URL?: string;

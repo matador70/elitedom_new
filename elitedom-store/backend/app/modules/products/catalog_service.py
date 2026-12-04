@@ -6,10 +6,10 @@ import re
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import TypeAdapter
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -115,7 +115,7 @@ class CatalogContentService:
                 ProductTemplate.is_dropship_enabled.is_(True),
             ])
 
-        order_by = (
+        order_by: tuple[ColumnElement[Any], ...] = (
             func.coalesce(ProductCatalogContent.is_featured, False).desc(),
             ProductTemplate.updated_at.desc(),
             ProductTemplate.id.desc(),

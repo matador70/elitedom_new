@@ -23,6 +23,7 @@ export function CatalogPage() {
     requestKey?: string;
   }>({ status: "loading" });
   const [retry, setRetry] = useState(0);
+  const [filterError, setFilterError] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const drawerOpen = filtersOpen || params.get("filters") === "1";
   const trigger = useRef<HTMLButtonElement>(null);
@@ -110,6 +111,7 @@ export function CatalogPage() {
     setParams(next);
   }
   function closeFilters() {
+    setFilterError(false);
     setFiltersOpen(false);
     if (params.has("filters")) {
       const next = new URLSearchParams(params);
@@ -123,6 +125,13 @@ export function CatalogPage() {
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    const min = String(values.get("min") ?? "");
+    const max = String(values.get("max") ?? "");
+    if (min && max && Number(min) > Number(max)) {
+      setFilterError(true);
+      return;
+    }
+    setFilterError(false);
     const next = new URLSearchParams(params);
     for (const key of ["category", "brand", "min", "max", "availability"]) {
       const value = String(values.get(key) ?? "").trim();
@@ -176,7 +185,7 @@ export function CatalogPage() {
         <input
           name="max"
           type="number"
-          min={minPrice ?? 0}
+          min="0"
           step="0.01"
           defaultValue={maxPrice}
         />
@@ -190,11 +199,13 @@ export function CatalogPage() {
         </select>
       </label>
       </>)}
+      {filterError ? <p role="alert">{ar ? "أقل سعر يجب ألا يتجاوز أعلى سعر." : "Minimum price must not exceed maximum price."}</p> : null}
       <button type="submit">{ar ? "تطبيق" : "Apply filters"}</button>
       <button
         type="button"
         onClick={() => {
           resetFilters();
+          setFilterError(false);
           setFiltersOpen(false);
         }}
       >
