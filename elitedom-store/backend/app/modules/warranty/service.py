@@ -269,6 +269,7 @@ class WarrantyService:
     ) -> WarrantyCheckResponse:
         """Return a serial's warranty validity without exposing another user's asset."""
         lot = await self._get_lot(serial_number)
+        sale_order: SaleOrder | None
         if not include_all:
             if lot.sale_order_id is None:
                 raise InsufficientPermissionsError()

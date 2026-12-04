@@ -1,9 +1,11 @@
 """Sentry must be opt-in, quota-aware, and safe for commerce data."""
 
 from types import SimpleNamespace
+from typing import cast
 
 import sentry_sdk
 
+from app.config import Settings
 from app.sentry_monitoring import _before_send, _traces_sampler, configure_sentry
 
 
@@ -54,7 +56,7 @@ def test_configure_sentry_is_disabled_by_default(monkeypatch) -> None:
     monkeypatch.setattr(sentry_sdk, "init", unexpected_init)
     settings = SimpleNamespace(sentry_enabled=False)
 
-    assert configure_sentry(settings, service_name="elitedom-fastapi") is False
+    assert configure_sentry(cast(Settings, settings), service_name="elitedom-fastapi") is False
 
 
 def test_configure_sentry_uses_privacy_and_release_settings(monkeypatch) -> None:
@@ -74,7 +76,7 @@ def test_configure_sentry_uses_privacy_and_release_settings(monkeypatch) -> None
 
     assert (
         configure_sentry(
-            settings,
+            cast(Settings, settings),
             service_name="elitedom-celery",
             monitor_celery_beat=True,
         )
@@ -85,7 +87,9 @@ def test_configure_sentry_uses_privacy_and_release_settings(monkeypatch) -> None
     assert captured["max_request_body_size"] == "never"
     assert captured["release"] == "0123456789abcdef"
     assert callable(captured["traces_sampler"])
-    celery_integration = captured["integrations"][0]
+    integrations = captured["integrations"]
+    assert isinstance(integrations, list)
+    celery_integration = integrations[0]
     assert celery_integration.monitor_beat_tasks is True
     assert celery_integration.exclude_beat_tasks == [
         "dispatch-transactional-outbox-every-15-seconds"

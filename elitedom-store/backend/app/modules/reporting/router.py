@@ -144,7 +144,7 @@ def _sales_pdf(rows: list[tuple[str, str, str, str, str]], *, total_revenue: str
         ):
             pdf.drawString(x, y, label)
         pdf.drawRightString(page_width - left, y, "EGP")
-        return y - line_height
+        return float(y - line_height)
 
     y = draw_header()
     pdf.setFont("Helvetica", 8)
