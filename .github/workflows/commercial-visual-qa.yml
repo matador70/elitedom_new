@@ -34,8 +34,13 @@ jobs:
       - name: Exercise storefront and capture visual evidence
         run: |
           set -eu
-          npm run preview -- --host 127.0.0.1 >/tmp/elitedom-preview.log 2>&1 &
+          npm run preview -- --host 127.0.0.1 --base="$PAGES_BASE" --strictPort >/tmp/elitedom-preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/elitedom-NEW/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:3000/elitedom-NEW/ -o /tmp/elitedom-index.html
+          asset=$(grep -oE '/elitedom-NEW/assets/[^"]+\.js' /tmp/elitedom-index.html | head -n1)
+          test -n "$asset"
+          curl -fsS -D /tmp/elitedom-headers "http://127.0.0.1:3000$asset" -o /tmp/elitedom-entry.js
+          grep -iE 'content-type:.*(javascript|ecmascript)' /tmp/elitedom-headers
           mkdir -p visual-evidence
           node --input-type=module <<'JS'
           import assert from "node:assert/strict";
@@ -51,6 +56,7 @@ jobs:
                 const page = await browser.newPage({viewport:{width,height}});
                 const errors = [];
                 page.on("pageerror",error=>errors.push(error.message));
+                page.on("console",message=>{if(message.type()==="error" && /MIME|Failed to load module script/.test(message.text())) errors.push(message.text());});
                 await page.addInitScript(({locale,theme})=>{
                   localStorage.setItem("elitedom-locale",locale);
                   localStorage.setItem("elitedom-theme",theme);
