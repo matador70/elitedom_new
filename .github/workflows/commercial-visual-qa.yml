@@ -57,7 +57,7 @@ jobs:
                 },{locale,theme});
                 try {
                   await page.goto(base,{waitUntil:"domcontentloaded"});
-                  const cards=page.locator(".el-product-rail .el-commercial-card");
+                  const cards=page.locator(".el-retail-products .el-commercial-card");
                   await cards.first().waitFor({state:"visible",timeout:10000});
                   await page.screenshot({path:"visual-evidence/home-"+name+".png",fullPage:true,animations:"disabled"});
                   assert.equal(await page.locator("html").getAttribute("dir"),locale==="ar"?"rtl":"ltr");
@@ -68,8 +68,14 @@ jobs:
                     assert.ok(await card.locator(".el-product-card__cta").isVisible(),"Hidden CTA");
                   }
                   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Home overflow");
-                  await page.locator(".el-commercial-search input").fill("Havit");
-                  await page.locator(".el-commercial-search button").click();
+                  const toggle=page.locator(".el-retail-header .el-theme-toggle:visible");
+                  await toggle.click();
+                  assert.equal(await page.locator("html").getAttribute("data-theme"),theme==="dark"?"light":"dark");
+                  await toggle.click();
+                  assert.equal(await page.locator("html").getAttribute("data-theme"),theme);
+                  assert.ok(await page.locator(".el-retail-header img").evaluateAll(images=>images.filter(i=>i.getClientRects().length>0).every(i=>i.complete&&i.naturalWidth>0)),"Missing header asset");
+                  await page.locator(".el-retail-search:visible input").fill("Havit");
+                  await page.locator(".el-retail-search:visible button").click();
                   await page.waitForURL(/#\/catalog\?q=Havit/,{timeout:10000});
                   await page.locator(".el-catalog-grid .el-commercial-card").first().waitFor({state:"visible",timeout:10000});
                   await page.screenshot({path:"visual-evidence/catalog-"+name+".png",fullPage:true,animations:"disabled"});
@@ -81,7 +87,7 @@ jobs:
                   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),"Product overflow");
                   assert.deepEqual(errors,[]);
                 } catch(error) {
-                  failures.push(name+": "+String(error));
+                  failures.push(name+": "+String(error)+" | "+await page.locator("body").innerText().catch(()=> "").then(s=>s.slice(0,300))+" | "+errors.join("; "));
                   await page.screenshot({path:"visual-evidence/failure-"+name+".png",fullPage:true}).catch(()=>{});
                 } finally {await page.close();}
               }

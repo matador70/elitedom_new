@@ -202,7 +202,7 @@ if (!backendMain.includes('api_prefix = "/api/v1"')) failures.push("Route/API wi
 
 // User navigation must point at the dedicated routed surfaces, not generic account placeholders.
 requireIncludes(storePanels, ['"/account/orders"', '"/account/warranty"'], "store navigation");
-requireIncludes(storeFooter, ['href: "/account/orders"', 'href: "/account/warranty"'], "store footer");
+requireIncludes(storeFooter, ['"/account/orders"', '"/account/warranty"', 'to={href}'], "store footer");
 for (const stale of [
   '["Warranty & support", "/account"]',
   '["Delivery & tracking", "/account"]',
