@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readRouteSource } from "./read-route-source.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
@@ -13,7 +14,7 @@ const read = (path) => {
   return readFileSync(absolute, "utf8");
 };
 
-const router = read("src/router.tsx");
+const router = readRouteSource(read);
 const main = read("src/main.tsx");
 const adminDirectory = read("src/lib/admin-directory.ts");
 const adminHub = read("src/pages/admin/AdminDirectoryPage.tsx");

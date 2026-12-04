@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readRouteSource } from "./read-route-source.mjs";
 
 const frontendRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
@@ -14,7 +15,6 @@ function source(relativePath) {
   return readFileSync(absolute, "utf8");
 }
 
-// Commercial footer revision supersedes the old floating social dock reference.
 const home = source("src/pages/HomePage.tsx");
 const footer = source("src/components/store/StoreFooter.tsx");
 const footerSocial = source("src/components/store/FooterSocialLinks.tsx");
@@ -25,8 +25,8 @@ if (home.includes("SocialDock") || home.includes("el-social-dock") ||
 }
 
 const pages = [
-  { node: "33:219", name: "Storefront / Final / EN", file: "src/pages/HomePage.tsx", signatures: ["el-hero", "el-category-rail", "el-curated", "el-outcomes", "el-b2b-editorial", "StoreFooter"] },
-  { node: "83:339", name: "Storefront / Final / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["locale === \"ar\"", "document.documentElement.dir", "mobileTitle", "mobileCuratedTitle"] },
+  { node: "3:76", name: "Commercial V2 / Home / EN", file: "src/pages/HomePage.tsx", signatures: ["el-retail-hero", "el-retail-benefits", "el-retail-categories", "el-retail-products", "StoreFooter", "fetchRichCatalog"] },
+  { node: "3:510", name: "Commercial V2 / Home / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["locale === \"ar\"", "useStoreLocale", "el-retail-categories", "el-retail-products"] },
   { node: "37:207", name: "Catalog / Final / EN", file: "src/pages/CatalogPage.tsx", signatures: ["el-catalog-intro", "el-catalog-toolbar", "el-filter-rail", "el-catalog-grid"] },
   { node: "157:259", name: "Catalog / States / Results / EN", file: "src/pages/CatalogPage.tsx", signatures: ["status: \"loading\"", "status: \"error\"", "visibleProducts.length === 0", "resetFilters"] },
   { node: "38:39", name: "PDP / Final / EN", file: "src/pages/ProductDetailPage.tsx", signatures: ["el-pdp-hero", "el-pdp-main-media", "el-pdp-technical", "el-pdp-related"] },
@@ -76,7 +76,7 @@ const adminConsole = source("src/pages/admin/AdminConsolePage.tsx");
 if (!account.includes("LoyaltySection") || !adminConsole.includes("CustomersSection")) failures.push("P19 customer and account-loyalty surfaces must both remain implemented.");
 if (!adminConsole.includes("AuditSection") || !source("src/pages/admin/AdminPlatformPage.tsx").includes("IntegrationsSurface")) failures.push("P19 integrations plus immutable audit visibility must remain implemented.");
 
-const router = source("src/router.tsx");
+const router = readRouteSource(source);
 const routeContracts = [
   ["/", "HomePage"], ["/catalog", "CatalogPage"], ["/products/:productId", "ProductDetailPage"], ["/cart", "CartPage"], ["/checkout", "CheckoutRoute"],
   ["/auth", "AuthPage"], ["/auth/create", "AuthPage"], ["/auth/otp", "AuthPage"], ["/auth/forgot", "AuthPage"], ["/auth/reset", "AuthPage"], ["/auth/recovery-sent", "RecoverySentPage"],

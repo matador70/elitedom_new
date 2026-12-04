@@ -27,6 +27,7 @@ npm run build
 
 ```text
 src/
+├── routes/       Storefront, authentication, account, B2B and admin route definitions
 ├── pages/        Route-level React screens
 ├── components/   Reusable storefront/admin UI
 ├── lib/          Typed API/auth/catalog/session/preferences helpers
@@ -34,7 +35,7 @@ src/
 └── types/        Shared TypeScript/API types
 ```
 
-`src/router.tsx` owns browser routing. `src/main.tsx` is the only DOM bootstrap entry point.
+`src/router.tsx` composes ordered route groups in `src/routes/` and owns browser routing. Keep paths and permission contracts stable. `src/main.tsx` is the only DOM bootstrap entry point.
 
 ## Product guarantees
 
@@ -49,6 +50,8 @@ New UI must preserve:
 - server-authoritative money, stock, payment, permission and order state.
 
 The browser must never contain private payment/Odoo/Twilio/email/database credentials. `VITE_*` values are public build-time browser configuration.
+
+Social profiles: configure public HTTPS `VITE_SOCIAL_X_URL`, `VITE_SOCIAL_INSTAGRAM_URL`, `VITE_SOCIAL_FACEBOOK_URL`, `VITE_SOCIAL_YOUTUBE_URL`, and `VITE_SOCIAL_TIKTOK_URL` at build time. Unconfigured channels are non-interactive footer icons.
 
 ## Routing and SEO
 

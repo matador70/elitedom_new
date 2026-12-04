@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readRouteSource } from "./read-route-source.mjs";
 
 const frontendRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
@@ -20,7 +21,7 @@ function requireIncludes(source, signatures, label) {
   }
 }
 
-const router = read("src/router.tsx");
+const router = readRouteSource(read);
 const checkoutPage = read("src/pages/CheckoutPage.tsx");
 const checkoutApi = read("src/lib/checkout-api.ts");
 const accountOrdersPage = read("src/pages/AccountOrdersPage.tsx");
@@ -202,7 +203,7 @@ if (!backendMain.includes('api_prefix = "/api/v1"')) failures.push("Route/API wi
 
 // User navigation must point at the dedicated routed surfaces, not generic account placeholders.
 requireIncludes(storePanels, ['"/account/orders"', '"/account/warranty"'], "store navigation");
-requireIncludes(storeFooter, ['href: "/account/orders"', 'href: "/account/warranty"'], "store footer");
+requireIncludes(storeFooter, ['"/account/orders"', '"/account/warranty"', 'to={href}', "FooterSocialLinks"], "store footer");
 for (const stale of [
   '["Warranty & support", "/account"]',
   '["Delivery & tracking", "/account"]',

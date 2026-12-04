@@ -10,7 +10,7 @@ const API_ORIGIN = (() => {
     return "";
   }
 })();
-const DEMO_FALLBACK = clientEnv.demoCatalogFallback;
+const DEMO_FALLBACK = clientEnv.staticPreview || clientEnv.demoCatalogFallback;
 const PRODUCT_PLACEHOLDER = "/images/gpu_card.png";
 const CATEGORY_PLACEHOLDER = "/template/images/categories/categories-02.png";
 
@@ -91,6 +91,7 @@ export class CatalogApiError extends Error {
 }
 
 async function request<T>(path: string): Promise<T> {
+  if (clientEnv.staticPreview) throw new CatalogApiError("Static preview catalogue.", 0);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {

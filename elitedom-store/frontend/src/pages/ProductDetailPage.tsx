@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ProductCard } from "@/components/store/ProductCard";
+import { ProductMedia } from "@/components/store/ProductMedia";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreIcon } from "@/components/store/StoreIcon";
@@ -188,7 +189,7 @@ export function ProductDetailPage() {
   }
 
   return (
-    <div className="el-commerce-page">
+    <div className="el-commerce-page el-commercial-pdp">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
 
@@ -216,14 +217,7 @@ export function ProductDetailPage() {
             <section className="el-pdp-hero">
               <div className="el-pdp-media-column">
                 <div className="el-pdp-main-media">
-                  {gallery[selectedImage] ? (
-                    <img
-                      alt={product.name}
-                      onError={(event) => { event.currentTarget.hidden = true; }}
-                      src={gallery[selectedImage]}
-                    />
-                  ) : null}
-                  <span>{text.media} / {String(selectedImage + 1).padStart(2, "0")}</span>
+                  <ProductMedia src={gallery[selectedImage]} alt={product.name} locale={locale} featured />
                 </div>
                 {gallery.length > 1 ? (
                   <div className="el-pdp-thumbnails">
@@ -236,7 +230,7 @@ export function ProductDetailPage() {
                         onClick={() => setSelectedImage(index)}
                         type="button"
                       >
-                        <img alt="" onError={(event) => { event.currentTarget.hidden = true; }} src={image} />
+                        <ProductMedia src={image} alt="" locale={locale} />
                       </button>
                     ))}
                   </div>
