@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { AdminActionDialog } from "@/components/admin/AdminActionDialog";
+import { useAdminRemote as useRemote } from "@/hooks/useAdminRemote";
+import { adminConsoleCopy as copy, type AdminCopy } from "@/lib/admin-console-copy";
+import { errorStatus, message, money, number, shortDate, dateTime, humanize } from "@/lib/admin-console-format";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ElitedomBrand } from "@/components/store/ElitedomBrand";
 import { StoreIcon, type StoreIconName } from "@/components/store/StoreIcon";
@@ -68,152 +72,6 @@ const staffRoles = [
   "content_catalog",
 ] as const;
 
-const copy = {
-  en: {
-    ops: "ELITEDOM OPS",
-    system: "ADMIN / RBAC / MFA",
-    adminSections: "Admin sections",
-    close: "Close",
-    sections: {
-      dashboard: "Dashboard",
-      orders: "Orders",
-      products: "Products & inventory",
-      customers: "Customers",
-      rma: "RMA / returns",
-      rfqs: "B2B / RFQ",
-      shipments: "Shipments",
-      staff: "Staff & roles",
-      audit: "Audit log",
-    } satisfies Record<AdminSection, string>,
-    logout: "Sign out",
-    console: "Operations dashboard",
-    consoleIntro: "Summary first, then permission-scoped operational depth.",
-    mfaVerified: "MFA VERIFIED",
-    accessDenied: "This account does not have staff-console access.",
-    authRequired: "Staff authentication required.",
-    loading: "Loading operations data…",
-    retry: "Retry",
-    todayRevenue: "Today revenue",
-    ordersToday: "Orders today",
-    pendingShipments: "Pending shipments",
-    lowStock: "Low stock",
-    revenueTrend: "Paid revenue · last 7 days",
-    attention: "Orders requiring attention",
-    queues: "Operational queues",
-    pendingOrders: "Pending orders",
-    activeRfqs: "Active RFQs",
-    pendingRma: "Pending RMA",
-    lowStockProducts: "Low-stock products",
-    noAttention: "No recent orders currently require attention.",
-    search: "Search",
-    total: "Total",
-    state: "State",
-    payment: "Payment",
-    customer: "Customer",
-    amount: "Amount",
-    created: "Created",
-    stock: "Stock",
-    sku: "SKU",
-    product: "Product",
-    role: "Role",
-    email: "Email",
-    status: "Status",
-    reference: "Reference",
-    action: "Action",
-    entity: "Entity",
-    actor: "Actor",
-    adjust: "Adjust stock",
-    delta: "Quantity delta",
-    reason: "Reason",
-    save: "Save",
-    quote: "Issue quote",
-    validity: "Valid until",
-    terms: "Terms",
-    review: "Review",
-    dispatch: "Dispatch",
-    tracking: "Tracking number",
-    scheduled: "Scheduled date",
-    noData: "No records match this view.",
-    updateRole: "Update role",
-    permissions: "permissions",
-    operationalTruth: "Figures reflect persisted local records. Provider health is never inferred from UI placeholders.",
-    launch: "Launch control",
-    launchMeta: "Release evidence and environment gates",
-  },
-  ar: {
-    ops: "ELITEDOM OPS",
-    system: "الإدارة / الصلاحيات / MFA",
-    adminSections: "أقسام لوحة الإدارة",
-    close: "إغلاق",
-    sections: {
-      dashboard: "لوحة المتابعة",
-      orders: "الطلبات",
-      products: "المنتجات والمخزون",
-      customers: "العملاء",
-      rma: "المرتجعات / RMA",
-      rfqs: "الشركات / عروض الأسعار",
-      shipments: "الشحنات",
-      staff: "الموظفون والصلاحيات",
-      audit: "سجل التدقيق",
-    } satisfies Record<AdminSection, string>,
-    logout: "تسجيل الخروج",
-    console: "لوحة العمليات",
-    consoleIntro: "ملخص أولًا، وبعده تفاصيل التشغيل حسب الصلاحيات.",
-    mfaVerified: "MFA مُتحقق",
-    accessDenied: "الحساب ده ملوش صلاحية دخول لوحة الموظفين.",
-    authRequired: "لازم تسجيل دخول موظف.",
-    loading: "بنحمّل بيانات العمليات…",
-    retry: "حاول تاني",
-    todayRevenue: "إيراد اليوم",
-    ordersToday: "طلبات اليوم",
-    pendingShipments: "شحنات معلقة",
-    lowStock: "مخزون منخفض",
-    revenueTrend: "الإيراد المدفوع · آخر 7 أيام",
-    attention: "طلبات محتاجة متابعة",
-    queues: "طوابير التشغيل",
-    pendingOrders: "طلبات معلقة",
-    activeRfqs: "عروض شركات نشطة",
-    pendingRma: "RMA معلقة",
-    lowStockProducts: "منتجات مخزونها منخفض",
-    noAttention: "مفيش طلبات حديثة محتاجة تدخل حاليًا.",
-    search: "بحث",
-    total: "الإجمالي",
-    state: "الحالة",
-    payment: "الدفع",
-    customer: "العميل",
-    amount: "القيمة",
-    created: "التاريخ",
-    stock: "المخزون",
-    sku: "SKU",
-    product: "المنتج",
-    role: "الدور",
-    email: "الإيميل",
-    status: "الحالة",
-    reference: "المرجع",
-    action: "الإجراء",
-    entity: "الكيان",
-    actor: "المنفذ",
-    adjust: "تعديل المخزون",
-    delta: "فرق الكمية",
-    reason: "السبب",
-    save: "حفظ",
-    quote: "إصدار عرض سعر",
-    validity: "صالح لحد",
-    terms: "الشروط",
-    review: "مراجعة",
-    dispatch: "تسجيل الشحن",
-    tracking: "رقم التتبع",
-    scheduled: "موعد الشحن",
-    noData: "مفيش سجلات مطابقة للعرض ده.",
-    updateRole: "تعديل الدور",
-    permissions: "صلاحية",
-    operationalTruth: "الأرقام من السجلات المحلية الفعلية؛ حالة أي مزود خارجي مش بنفترضها من UI.",
-    launch: "تحكم الإطلاق",
-    launchMeta: "أدلة الإصدار وبوابات البيئة",
-  },
-} as const;
-
-type AdminCopy = typeof copy.en | typeof copy.ar;
 type SectionProps = {
   session: CustomerSession;
   access: AdminAccess;
@@ -462,28 +320,6 @@ function AdminSectionView({ section, session, access, locale, text }: SectionPro
   if (section === "shipments") return <ShipmentsSection access={access} locale={locale} session={session} text={text} />;
   if (section === "staff") return <StaffSection access={access} session={session} text={text} />;
   return <AuditSection locale={locale} session={session} text={text} />;
-}
-
-function useRemote<T>(loader: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    void loader().then(
-      (result) => {
-        if (!active) return;
-        setData(result);
-        setError("");
-      },
-      (reason: unknown) => {
-        if (active) setError(message(reason));
-      },
-    );
-    return () => { active = false; };
-  }, [loader]);
-
-  return { data, setData, error, setError };
 }
 
 function DashboardSection({ session, locale, text }: Omit<SectionProps, "access">) {
@@ -957,49 +793,6 @@ function AdminOrderTable({ orders, locale, text, onSelect }: {
   );
 }
 
-function AdminActionDialog({ title, closeLabel, onClose, children }: { title: string; closeLabel: string; onClose: () => void; children: ReactNode }) {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeButtonRef.current?.focus();
-    return () => previousFocus?.focus();
-  }, []);
-
-  function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
-      "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex='-1'])",
-    ) ?? []).filter((element) => !element.hidden);
-    if (!focusable.length) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  return (
-    <div className="el-admin-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section aria-labelledby={titleId} aria-modal="true" className="el-admin-dialog" onKeyDown={handleKeyDown} ref={dialogRef} role="dialog">
-        <header><h2 id={titleId}>{title}</h2><button aria-label={closeLabel} onClick={onClose} ref={closeButtonRef} type="button">×</button></header>
-        {children}
-      </section>
-    </div>
-  );
-}
-
 function CardHeading({ title }: { title: string }) { return <header className="el-admin-card-heading"><h2>{title}</h2></header>; }
 function Kpi({ label, value, meta }: { label: string; value: string; meta: string }) { return <article className="el-admin-kpi"><span>{label}</span><strong>{value}</strong><small>{meta}</small></article>; }
 function Queue({ label, value }: { label: string; value: number }) { return <div className="el-admin-queue"><span>{label}</span><strong>{value}</strong></div>; }
@@ -1010,38 +803,4 @@ function AdminError({ message: value }: { message: string }) { return <p classNa
 
 async function freshSession(fallback: CustomerSession) {
   return await restoreSession() ?? fallback;
-}
-
-function errorStatus(reason: unknown) {
-  return typeof reason === "object" && reason && "status" in reason
-    ? Number((reason as { status?: number }).status)
-    : 0;
-}
-
-function message(reason: unknown) {
-  return reason instanceof Error ? reason.message : "The operation could not be completed.";
-}
-
-function money(value: string | number, locale: "en" | "ar") {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 0 }).format(Number(value) || 0);
-}
-
-function number(value: number, locale: "en" | "ar") {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG").format(value);
-}
-
-function shortDate(value: string, locale: "en" | "ar") {
-  const date = new Date(`${value}T12:00:00Z`);
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { day: "2-digit", month: "short" }).format(date);
-}
-
-function dateTime(value: string, locale: "en" | "ar") {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
-}
-
-function humanize(value: string) {
-  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
