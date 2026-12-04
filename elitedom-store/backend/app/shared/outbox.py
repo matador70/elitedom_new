@@ -88,7 +88,10 @@ def _normalized_payload(payload: dict[str, Any]) -> dict[str, Any]:
     sanitized = _json_safe(payload)
     # Round trip catches unsupported custom types early and produces plain JSON
     # values for PostgreSQL JSON as well as SQLite-backed tests.
-    return json.loads(json.dumps(sanitized, sort_keys=True, default=str))
+    normalized = json.loads(json.dumps(sanitized, sort_keys=True, default=str))
+    if not isinstance(normalized, dict):
+        raise ValueError("Outbox payload must serialize to an object.")
+    return normalized
 
 
 class OutboxService:

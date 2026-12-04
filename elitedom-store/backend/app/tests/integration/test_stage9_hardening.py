@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from decimal import Decimal
 
 import pytest
@@ -217,7 +218,7 @@ async def test_customer_compatible_staff_routes_require_verified_mfa(
 
 
 def _production_settings(**overrides) -> Settings:
-    values = {
+    values: dict[str, Any] = {
         "environment": "production",
         "debug": False,
         "secret_key": "production-app-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

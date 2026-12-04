@@ -20,7 +20,7 @@ def _base_settings(**overrides: object) -> Settings:
         "postgres_password": "test-postgres-password",
     }
     values.update(overrides)
-    return Settings(**values)
+    return Settings.model_validate(values)
 
 
 def test_enabled_email_providers_require_real_credentials() -> None:

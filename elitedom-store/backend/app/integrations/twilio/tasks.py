@@ -23,6 +23,8 @@ def send_sms(to: str, message: str) -> str:
         to=to,
     )
     logger.info("SMS delivery accepted: SID=%s", msg.sid)
+    if not isinstance(msg.sid, str) or not msg.sid:
+        raise ValueError("SMS provider did not return a message identifier.")
     return msg.sid
 
 

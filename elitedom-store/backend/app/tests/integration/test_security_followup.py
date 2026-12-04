@@ -4,20 +4,23 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from app.integrations.paymob.webhooks import _binding_error, _find_attempt_and_order
 from app.middleware import rate_limit
+from app.models import SaleOrder
+from app.modules.payments.models import PaymentAttempt
 
 
 def test_paymob_unsigned_intention_cannot_rebind_signed_provider_order() -> None:
-    attempt = SimpleNamespace(
+    attempt = PaymentAttempt(
         provider_order_id="555",
         provider_transaction_id=None,
         provider_intention_id="pi-good",
         provider_reference="SO-SEC-001",
     )
-    order = SimpleNamespace(id=77, name="SO-SEC-001")
+    order = SaleOrder(id=77, name="SO-SEC-001")
     transaction = {
         "id": 987654,
         "order": {"id": 555},
@@ -31,13 +34,13 @@ def test_paymob_unsigned_intention_cannot_rebind_signed_provider_order() -> None
 
 
 def test_paymob_unsigned_local_order_cannot_rebind_signed_provider_order() -> None:
-    attempt = SimpleNamespace(
+    attempt = PaymentAttempt(
         provider_order_id="555",
         provider_transaction_id=None,
         provider_intention_id="pi-good",
         provider_reference="SO-SEC-001",
     )
-    order = SimpleNamespace(id=77, name="SO-SEC-001")
+    order = SaleOrder(id=77, name="SO-SEC-001")
     transaction = {
         "id": 987654,
         "order": {"id": 555},
@@ -54,9 +57,8 @@ def test_paymob_unsigned_local_order_cannot_rebind_signed_provider_order() -> No
 async def test_paymob_conflicting_signed_identifiers_cannot_choose_an_attempt() -> None:
     provider_order_attempt = SimpleNamespace(id="attempt-provider-order")
     transaction_attempt = SimpleNamespace(id="attempt-transaction")
-    db = SimpleNamespace(
-        scalar=AsyncMock(side_effect=[provider_order_attempt, transaction_attempt])
-    )
+    db = AsyncMock(spec=AsyncSession)
+    db.scalar.side_effect = [provider_order_attempt, transaction_attempt]
 
     attempt, order = await _find_attempt_and_order(
         db,
