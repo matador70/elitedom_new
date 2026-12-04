@@ -1,0 +1,54 @@
+name: Import commercial baseline
+on:
+  push:
+    paths:
+      - '.github/workflows/import-commercial-baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: commercial-bootstrap
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout target
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Import pinned, tracked upstream snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d elitedom-store ]; then
+            echo "Runtime already exists; refusing to overwrite it."
+            exit 0
+          fi
+          upstream="$RUNNER_TEMP/elitedom-upstream"
+          git init "$upstream"
+          git -C "$upstream" remote add origin https://github.com/mhmdwaelanwr/elitedom-commerce-platform.git
+          git -C "$upstream" fetch --depth=1 origin b30ca86ed0e8477245a205607673dea179333410
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          test "$(git -C "$upstream" rev-parse HEAD)" = b30ca86ed0e8477245a205607673dea179333410
+          git -C "$upstream" archive HEAD | tar -x -C "$RUNNER_TEMP" --transform='s,^,elitedom-import/,'
+          source="$RUNNER_TEMP/elitedom-import"
+          test -f "$source/elitedom-store/backend/app/main.py"
+          test -f "$source/LICENSE"
+          # Preserve the launch repository README and its own workflow.
+          # Upstream workflow definitions are retained as inactive references
+          # until adapted to this repository's own environments and secrets.
+          mkdir -p docs/upstream-ci-reference
+          cp -a "$source/.github/workflows/." docs/upstream-ci-reference/
+          rm -rf "$source/.github/workflows"
+          rm "$source/README.md"
+          cp -a "$source/." .
+          test ! -f elitedom-store/.env
+          test -f elitedom-store/frontend/package.json
+          test -f elitedom-store/odoo/addons/elitedom_connector/__manifest__.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Import pinned ELITEDOM runtime for independent commercial launch"
+          git push origin HEAD:main
