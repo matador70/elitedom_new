@@ -11,6 +11,7 @@ import { useStoreCategories } from "@/hooks/useStoreCategories";
 import { clientEnv } from "@/lib/env";
 import {
   fetchRichCatalogPage,
+  filterLocalCatalog,
   type CatalogPageResult,
 } from "@/lib/catalog-api";
 const PAGE_SIZE = 12;
@@ -70,6 +71,7 @@ export function CatalogPage() {
     maxPrice,
   ]);
   useEffect(() => {
+    if (clientEnv.staticPreview) return;
     let active = true;
     fetchRichCatalogPage({
       locale,
@@ -145,8 +147,9 @@ export function CatalogPage() {
     setParams(next);
     setFiltersOpen(false);
   }
-  const currentState =
-    state.requestKey === requestKey
+  const currentState = clientEnv.staticPreview
+    ? { status: "ready", result: filterLocalCatalog({ locale, query, category, page, limit: PAGE_SIZE, sort, brand }) }
+    : state.requestKey === requestKey
       ? state
       : { status: "loading", result: undefined };
   const total = currentState.result?.totalCount ?? 0;

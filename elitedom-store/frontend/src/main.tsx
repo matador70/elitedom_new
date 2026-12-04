@@ -14,6 +14,7 @@ import "@/styles/storefront-commerce-hardening.css";
 import "@/styles/v5-glass.css";
 import { clientEnv } from "@/lib/env";
 import { setStoreSeo } from "@/lib/store-seo";
+import { readStoreLocale, applyStoreLocale } from "@/hooks/useStoreLocale";
 
 const root = document.getElementById("root");
 
@@ -22,6 +23,7 @@ if (!root) {
 }
 
 applyTheme(readTheme());
+applyStoreLocale(readStoreLocale());
 let currentSeoPath = router.state.location.pathname;
 setStoreSeo(currentSeoPath);
 router.subscribe(({ location }) => {

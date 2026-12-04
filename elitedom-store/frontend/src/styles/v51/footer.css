@@ -10,3 +10,6 @@
 .el-skip-link:focus { transform: translateY(0); }
 #store-main:focus { outline: 2px solid var(--el-accent-primary); outline-offset: 3px; }
 .el-glass-footer nav a:focus-visible, .el-v51-card a:focus-visible, .el-v51-main :is(input,select,textarea):focus-visible { outline: 2px solid var(--el-accent-primary); outline-offset: 3px; }
+
+/* Keep the route loading message out of normal flow. */
+.el-route-loading { position: fixed; inset-inline: 0; top: 40vh; margin: 0; text-align: center; color: var(--el-text-secondary); }
