@@ -406,3 +406,66 @@ async def test_checkout_quote_is_owner_scoped_and_rejects_stale_total(
     assert await db_session.scalar(select(func.count(SaleOrder.id))) == 1
     await db_session.refresh(product)
     assert product.stock_qty == 3
+
+
+@pytest.mark.asyncio
+async def test_phone_only_cod_is_isolated_and_requires_confirmed_quote(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    from app.modules.orders import service
+
+    product = await _create_product(db_session)
+    session_id = "phone-only-cod"
+    assert (await client.post(
+        "/api/v1/orders/cart/items",
+        params={"session_id": session_id},
+        json={"product_id": product.id, "quantity": 1},
+    )).status_code == 200
+    quote = await client.get(
+        "/api/v1/orders/checkout/quote",
+        params={"session_id": session_id, "governorate": "Cairo"},
+    )
+    assert quote.status_code == 200
+    monkeypatch.setattr(service, "get_settings", lambda: SimpleNamespace(environment="staging"))
+    payload = {
+        "customer_name": "Phone-only buyer",
+        "customer_mobile": "01012345678",
+        "shipping_address": "15 Cairo Street",
+        "shipping_governorate": "Cairo",
+    }
+    path = f"/api/v1/orders/checkout?session_id={session_id}"
+    missing = await client.post(path, json=payload)
+    assert missing.status_code == 422
+    assert await db_session.scalar(select(func.count(SaleOrder.id))) == 0
+    payload["expected_total"] = quote.json()["amount_total"]
+    placed = await client.post(path, json=payload)
+    assert placed.status_code == 201, placed.text
+    order = placed.json()["order"]
+    assert order["payment_method"] == "cod"
+    assert order["amount_total"] == payload["expected_total"]
+    guest = await db_session.get(Partner, order["partner_id"])
+    assert guest is not None
+    assert guest.email.endswith("@guest.elitedom.local")
+    assert guest.password_hash is None and not guest.email_verified
+    assert (await client.post(path, json=payload)).status_code == 404
+    await db_session.refresh(product)
+    assert product.stock_qty == 3
+
+    # OTP login must never claim the anonymous order's contact record.
+    challenge = await client.post(
+        "/api/v1/auth/otp/request", json={"mobile": "01012345678"}
+    )
+    assert challenge.status_code == 201, challenge.text
+    challenge_data = challenge.json()
+    verified = await client.post(
+        "/api/v1/auth/otp/verify",
+        json={
+            "challenge_id": challenge_data["challenge_id"],
+            "mobile": "01012345678",
+            "code": challenge_data["debug_code"],
+        },
+    )
+    assert verified.status_code == 200, verified.text
+    assert verified.json()["user_id"] != guest.id

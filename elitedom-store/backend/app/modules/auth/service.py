@@ -453,7 +453,11 @@ class AuthService:
         matches = list(
             (
                 await self.db.scalars(
-                    select(Partner).where(Partner.phone.in_([mobile, local_mobile]))
+                    select(Partner).where(
+                        Partner.phone.in_([mobile, local_mobile]),
+                        # Anonymous COD contact records are not authenticated identities.
+                        ~Partner.email.like("%@guest.elitedom.local"),
+                    )
                 )
             ).all()
         )

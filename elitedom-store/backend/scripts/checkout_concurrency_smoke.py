@@ -40,6 +40,12 @@ async def main() -> None:
             "shipping_governorate": "Cairo",
             "payment_method": "cod",
         }
+        quote = await client.get(
+            "/api/v1/orders/checkout/quote",
+            params={"session_id": session_id, "governorate": "Cairo"},
+        )
+        assert quote.status_code == 200, quote.text
+        payload["expected_total"] = quote.json()["amount_total"]
         path = f"/api/v1/orders/checkout?session_id={session_id}"
         results = await asyncio.gather(*(client.post(path, json=payload) for _ in range(2)))
         assert sorted(r.status_code for r in results) == [201, 404], [r.text for r in results]

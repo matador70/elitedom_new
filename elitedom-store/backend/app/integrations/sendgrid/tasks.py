@@ -63,6 +63,8 @@ def send_order_confirmation(
     email: str, order_number: str, total: float
 ) -> dict[str, str | int]:
     """Send an order confirmation email with a receipt summary."""
+    if email.strip().lower().endswith(".elitedom.local"):
+        return {"status": "skipped", "provider": "sendgrid", "reason": "internal_email"}
     if not settings.sendgrid_enabled:
         return _disabled_result("order_confirmation")
 
@@ -89,6 +91,8 @@ def send_invoice_email(
     email: str, order_number: str, pdf_url: str
 ) -> dict[str, str | int]:
     """Send a secure link to the generated PDF invoice."""
+    if email.strip().lower().endswith(".elitedom.local"):
+        return {"status": "skipped", "provider": "sendgrid", "reason": "internal_email"}
     if not settings.sendgrid_enabled:
         return _disabled_result("invoice_email")
 

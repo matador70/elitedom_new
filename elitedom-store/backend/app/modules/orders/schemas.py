@@ -56,15 +56,15 @@ class CheckoutRequest(BaseModel):
 
     Guest contact fields are deliberately optional at the schema level because
     authenticated customers already have a persisted partner profile.  The
-    checkout service requires all three fields whenever it is invoked without
-    an authenticated ``partner_id``.
+    checkout service requires a name and mobile for guests; email is optional
+    for COD and required for guest electronic payments.
     """
 
     model_config = ConfigDict(populate_by_name=True, str_strip_whitespace=True)
 
     shipping_address: str = Field(..., min_length=5, max_length=500)
     shipping_governorate: str = Field(default="Cairo", max_length=64)
-    payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
+    payment_method: PaymentMethod = PaymentMethod.COD
     use_loyalty_points: bool = False
     expected_total: Optional[Decimal] = Field(default=None, ge=0, max_digits=14, decimal_places=2)
     notes: Optional[str] = Field(default=None, max_length=2000)
@@ -106,15 +106,14 @@ class CheckoutRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_complete_guest_contact_details(self) -> "CheckoutRequest":
-        contact_values = (
-            self.customer_name,
-            self.customer_email,
-            self.customer_mobile,
-        )
-        if any(value is not None for value in contact_values) and not all(contact_values):
-            raise ValueError(
-                "customer_name, customer_email, and customer_mobile must be provided together."
-            )
+        contact_values = (self.customer_name, self.customer_email, self.customer_mobile)
+        if any(value is not None for value in contact_values):
+            if not self.customer_name or not self.customer_mobile:
+                raise ValueError("customer_name and customer_mobile must be provided together.")
+            if self.payment_method != PaymentMethod.COD and not self.customer_email:
+                raise ValueError("customer_email is required for electronic payment.")
+        if self.customer_email and str(self.customer_email).lower().endswith(".elitedom.local"):
+            raise ValueError("An internal email address cannot be supplied by a customer.")
         return self
 
 

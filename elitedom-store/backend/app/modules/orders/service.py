@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import get_settings
 from app.integrations.paymob.client import (
     PaymobClient,
     ensure_paymob_is_configured,
@@ -29,6 +30,7 @@ from app.models import (
     SaleOrder,
     SaleOrderLine,
 )
+from app.modules.auth.models import AuthIdentity
 from app.modules.orders.pricing import calculate_quote, cart_pricing
 from app.modules.orders.schemas import (
     AddToCartRequest,
@@ -326,6 +328,11 @@ class OrderService:
         )
         quote = calculate_quote(subtotal, request.shipping_governorate)
         shipping_fee, tax, total = quote.amount_shipping, quote.amount_tax, quote.amount_total
+        if request.expected_total is None and get_settings().environment != "development":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="expected_total from the checkout quote is required.",
+            )
         if request.expected_total is not None and request.expected_total != total:
             raise ResourceConflictError("Checkout total changed. Review the updated quote.")
 
@@ -561,31 +568,31 @@ class OrderService:
 
     @staticmethod
     def _require_guest_contact_details(request: CheckoutRequest) -> None:
-        if not all(
-            (
-                request.customer_name,
-                request.customer_email,
-                request.customer_mobile,
-            )
-        ):
+        if not request.customer_name or not request.customer_mobile:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=(
-                    "customer_name, customer_email, and customer_mobile are required "
-                    "for guest checkout."
-                ),
+                detail="customer_name and customer_mobile are required for guest checkout.",
+            )
+        if request.payment_method != PaymentMethod.COD and not request.customer_email:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="customer_email is required for electronic payment.",
             )
 
     async def _get_or_create_guest_partner(self, request: CheckoutRequest) -> Partner:
         """Resolve a guest purchaser to one unique, non-authenticated partner record."""
         self._require_guest_contact_details(request)
-        email = str(request.customer_email).lower()
+        # The existing Partner table requires a unique email. A phone-only
+        # COD order gets an isolated non-deliverable identifier, never an
+        # existing account selected by an unverified phone number.
+        email = (
+            str(request.customer_email).lower()
+            if request.customer_email is not None
+            else f"{uuid4().hex}@guest.elitedom.local"
+        )
         partner = await self._find_partner_by_email(email)
         if partner is not None:
-            if partner.password_hash or partner.email_verified:
-                raise ResourceConflictError(
-                    "This email belongs to an existing account. Sign in to place this order."
-                )
+            await self._assert_guest_partner_unclaimed(partner)
             return partner
 
         partner = Partner(
@@ -608,8 +615,18 @@ class OrderService:
             partner = await self._find_partner_by_email(email)
             if partner is None:
                 raise
+            await self._assert_guest_partner_unclaimed(partner)
 
         return partner
+
+    async def _assert_guest_partner_unclaimed(self, partner: Partner) -> None:
+        identity = await self.db.scalar(
+            select(AuthIdentity.id).where(AuthIdentity.partner_id == partner.id).limit(1)
+        )
+        if partner.password_hash or partner.email_verified or identity is not None:
+            raise ResourceConflictError(
+                "This email belongs to an existing account. Sign in to place this order."
+            )
 
     async def _find_partner_by_email(self, email: str) -> Optional[Partner]:
         result = await self.db.execute(
