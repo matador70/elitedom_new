@@ -24,7 +24,8 @@ jobs:
       PAGES_BASE: /elitedom-NEW/
       VITE_API_URL: https://preview-api.invalid/api/v1
       VITE_SITE_URL: https://mhmdwaelanwr.github.io/elitedom-NEW
-      VITE_DEMO_CATALOG_FALLBACK: 'true'
+      VITE_STATIC_PREVIEW: 'true'
+      VITE_DEMO_CATALOG_FALLBACK: 'false'
       VITE_ELECTRONIC_PAYMENTS_ENABLED: 'false'
       VITE_GOOGLE_CLIENT_ID: ''
       VITE_APPLE_CLIENT_ID: ''
@@ -33,25 +34,25 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: node scripts/prepare-pages-preview.mjs
-      - run: npm run build -- --base="$PAGES_BASE"
+      - run: npm run build:preview
       - name: Validate static preview
         run: |
-          test -s dist/index.html
-          test -s dist/preview-placeholder.svg
-          grep -F '/elitedom-NEW/assets/' dist/index.html
-          grep -F 'DEMO PREVIEW' dist/index.html
-          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
-          touch dist/.nojekyll
+          test -s dist-preview/index.html
+          grep -F '/elitedom-NEW/assets/' dist-preview/index.html
+          grep -Fq 'DEMO PREVIEW' dist-preview/assets/*.js
+          test "$(find dist-preview/assets -name 'product-*.webp' -type f | wc -l)" -ge 8
+          printf 'User-agent: *\nDisallow: /\n' > dist-preview/robots.txt
+          touch dist-preview/.nojekyll
       - uses: actions/upload-artifact@v4
         with:
           name: elitedom-frontend-preview
-          path: elitedom-store/frontend/dist
+          path: elitedom-store/frontend/dist-preview
           retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: elitedom-store/frontend/dist
+          path: elitedom-store/frontend/dist-preview
   deploy:
     needs: build
     runs-on: ubuntu-latest
