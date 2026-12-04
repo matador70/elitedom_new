@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, type RouteObject } from "react-router-dom";
 import { AuthPage } from "@/pages/AuthPage";
 import { BusinessLandingPage, BusinessRfqPage } from "@/pages/B2BPage";
 import { CartPage } from "@/pages/CartPage";
@@ -17,25 +17,38 @@ import { AdminSecureRoute } from "@/pages/admin/AdminSecureRoute";
 import { AdminThemeRoute } from "@/pages/admin/AdminThemeRoute";
 import { LaunchControlPage } from "@/pages/admin/LaunchControlPage";
 
-export const router = createBrowserRouter([
+// Keep the public route contracts stable while grouping them by business area.
+const storefrontRoutes: RouteObject[] = [
   { path: "/", element: <HomePage /> },
   { path: "/catalog", element: <CatalogPage /> },
   { path: "/products/:productId", element: <ProductDetailPage /> },
   { path: "/cart", element: <CartPage /> },
   { path: "/checkout", element: <CheckoutRoute /> },
+];
+
+const authRoutes: RouteObject[] = [
   { path: "/auth", element: <AuthPage mode="sign-in" /> },
   { path: "/auth/create", element: <AuthPage mode="create" /> },
   { path: "/auth/otp", element: <AuthPage mode="otp" /> },
   { path: "/auth/forgot", element: <AuthPage mode="forgot" /> },
   { path: "/auth/reset", element: <AuthPage mode="reset" /> },
   { path: "/auth/recovery-sent", element: <RecoverySentPage /> },
+];
+
+const accountRoutes: RouteObject[] = [
   { path: "/account", element: <AccountEntryPage /> },
   { path: "/account/orders", element: <AccountOrdersPage /> },
   { path: "/account/orders/:orderId", element: <AccountOrderDetailPage /> },
   { path: "/account/warranty", element: <WarrantyPage /> },
+];
+
+const businessRoutes: RouteObject[] = [
   { path: "/business", element: <BusinessLandingPage /> },
   { path: "/business/rfq", element: <BusinessRfqPage /> },
   { path: "/business/rfq/:rfqCode", element: <BusinessRfqPage /> },
+];
+
+const adminRoutes: RouteObject[] = [
   { path: "/admin", element: <AdminEntryPage /> },
   { path: "/admin/payments", element: <AdminSecureRoute permission="payments.view"><AdminPlatformPage kind="payments" /></AdminSecureRoute> },
   { path: "/admin/inventory", element: <AdminSecureRoute permission="inventory.view"><AdminCompletenessPage kind="inventory" /></AdminSecureRoute> },
@@ -48,5 +61,13 @@ export const router = createBrowserRouter([
     path: "/admin/launch",
     element: <AdminThemeRoute><LaunchControlPage /></AdminThemeRoute>,
   },
+];
+
+export const router = createBrowserRouter([
+  ...storefrontRoutes,
+  ...authRoutes,
+  ...accountRoutes,
+  ...businessRoutes,
+  ...adminRoutes,
   { path: "*", element: <NotFoundPage /> },
 ]);
