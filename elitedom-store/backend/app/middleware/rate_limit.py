@@ -90,10 +90,15 @@ def _redis_client() -> Redis:
 async def _redis_increment(key: str, window: int) -> tuple[int, int]:
     response = _redis_client().eval(_REDIS_SCRIPT, 1, key, str(window))
     result = await response if isawaitable(response) else response
-    if not isinstance(result, (list, tuple)) or len(result) != 2:
+    if not isinstance(result, list | tuple) or len(result) != 2:
         raise RedisError("Invalid rate limit script response")
-    count = int(result[0])
-    ttl = max(int(result[1]), 1)
+    try:
+        count = int(result[0])
+        ttl = max(int(result[1]), 1)
+    except (TypeError, ValueError) as error:
+        raise RedisError("Invalid rate limit counter") from error
+    if count < 1:
+        raise RedisError("Invalid rate limit counter")
     return count, ttl
 
 

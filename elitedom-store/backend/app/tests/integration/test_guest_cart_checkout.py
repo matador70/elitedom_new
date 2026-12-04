@@ -478,3 +478,60 @@ async def test_phone_only_cod_is_isolated_and_requires_confirmed_quote(
     )
     assert verified.status_code == 200, verified.text
     assert verified.json()["user_id"] != guest.id
+
+
+@pytest.mark.asyncio
+async def test_authenticated_order_isolation_and_idempotent_customer_cancellation(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    product = await _create_product(db_session)
+    customers = [
+        Partner(name=f"Buyer {n}", email=f"owner-{n}@example.com", phone="01012345678")
+        for n in (1, 2)
+    ]
+    db_session.add_all(customers)
+    await db_session.flush()
+    owner, stranger = [await _authorization(db_session, customer) for customer in customers]
+    added = await client.post(
+        "/api/v1/orders/cart/items",
+        headers=owner,
+        json={"product_id": product.id, "quantity": 2},
+    )
+    assert added.status_code == 200, added.text
+    quote = await client.get(
+        "/api/v1/orders/checkout/quote", headers=owner, params={"governorate": "Cairo"},
+    )
+    assert quote.status_code == 200, quote.text
+    payload = {
+        "shipping_address": "15 Cairo Street",
+        "shipping_governorate": "Cairo",
+        "expected_total": quote.json()["amount_total"],
+        "checkout_cart_id": quote.json()["cart_id"],
+    }
+    placed = await client.post("/api/v1/orders/checkout", headers=owner, json=payload)
+    assert placed.status_code == 201, placed.text
+    order_id = placed.json()["order"]["id"]
+    path = f"/api/v1/orders/{order_id}"
+    assert (await client.get(path, headers=owner)).status_code == 200
+    assert (await client.get(path, headers=stranger)).status_code == 403
+    foreign_orders = await client.get("/api/v1/orders", headers=stranger)
+    assert foreign_orders.status_code == 200
+    assert foreign_orders.json()["total_count"] == 0
+    own_orders = await client.get("/api/v1/orders", headers=owner, params={"status": "sent"})
+    assert own_orders.status_code == 200 and own_orders.json()["total_count"] == 1
+    assert (await client.post(f"{path}/cancel", headers=stranger)).status_code == 403
+    await db_session.refresh(product)
+    assert product.stock_qty == 2
+    cancelled = await client.post(f"{path}/cancel", headers=owner)
+    assert cancelled.status_code == 200, cancelled.text
+    assert cancelled.json()["released_quantity"] == 2
+    repeated = await client.post(f"{path}/cancel", headers=owner)
+    assert repeated.status_code == 200
+    assert repeated.json()["released_quantity"] == 0
+    await db_session.refresh(product)
+    assert product.stock_qty == 4
+    replay = await client.post("/api/v1/orders/checkout", headers=owner, json=payload)
+    assert replay.status_code == 201
+    assert replay.json()["order"]["id"] == order_id
+    assert replay.json()["order"]["state"] == "cancel"
+    assert replay.json()["replayed"] is True
