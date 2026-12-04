@@ -8,6 +8,7 @@ function withoutTrailingSlash(value: string) {
 }
 
 export const clientEnv = Object.freeze({
+  staticPreview: import.meta.env.VITE_STATIC_PREVIEW === "true",
   apiUrl: withoutTrailingSlash(
     readString(import.meta.env.VITE_API_URL, "http://localhost:8000/api/v1"),
   ),

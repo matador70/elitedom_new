@@ -1,16 +1,18 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { applyTheme, readTheme } from "@/lib/theme";
 import { router } from "@/router";
 import "@/styles/globals.css";
+import "@/styles/fonts.css";
 import "@/styles/p14-responsive.css";
 import "@/styles/figma-surfaces.css";
 import "@/styles/theme-hardening.css";
 import "@/styles/p19-fixes.css";
 import "@/styles/p20-completeness.css";
 import "@/styles/storefront-commerce-hardening.css";
-import "@/styles/premium-store-shell.css";
+import "@/styles/v5-glass.css";
+import { clientEnv } from "@/lib/env";
 
 const root = document.getElementById("root");
 
@@ -19,9 +21,14 @@ if (!root) {
 }
 
 applyTheme(readTheme());
+if (clientEnv.staticPreview) {
+  const robots = document.createElement("meta"); robots.name = "robots"; robots.content = "noindex,nofollow"; document.head.append(robots);
+  const policy = document.createElement("meta"); policy.httpEquiv = "Content-Security-Policy"; policy.content = "connect-src 'none'; form-action 'none'; object-src 'none'"; document.head.append(policy);
+}
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    {clientEnv.staticPreview ? <aside className="el-demo-notice">ELITEDOM — DEMO PREVIEW / معاينة تجريبية · No orders or payments · Prices and availability pending</aside> : null}
+    <Suspense fallback={<p className="el-route-loading" role="status">Loading… / جارٍ التحميل…</p>}><RouterProvider router={router} /></Suspense>
   </StrictMode>,
 );

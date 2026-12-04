@@ -71,8 +71,8 @@ for (const [route, component] of routedPages) {
 requireIncludes(checkoutPage, [
   'from "@/lib/checkout-api"',
   "submitRoutedCheckout(",
-  "orderId: result.orderId",
-  "navigate(`/account/orders/${state.orderId}`)",
+  "orderId: value.orderId",
+  "`/account/orders/${result.orderId}`",
 ], "checkout page");
 requireIncludes(checkoutApi, [
   '"/orders/checkout"',
@@ -202,7 +202,7 @@ if (!backendMain.includes('api_prefix = "/api/v1"')) failures.push("Route/API wi
 
 // User navigation must point at the dedicated routed surfaces, not generic account placeholders.
 requireIncludes(storePanels, ['"/account/orders"', '"/account/warranty"'], "store navigation");
-requireIncludes(storeFooter, ['href: "/account/orders"', 'href: "/account/warranty"'], "store footer");
+requireIncludes(storeFooter, ['to="/account/orders"', 'to="/account/warranty"'], "store footer");
 for (const stale of [
   '["Warranty & support", "/account"]',
   '["Delivery & tracking", "/account"]',

@@ -32,11 +32,11 @@ const ordersRouter = read("../backend/app/modules/orders/router.py");
 
 requireIncludes(catalogPage, [
   'from "@/lib/catalog-api"',
-  "fetchRichCatalog({",
+  "fetchRichCatalogPage({",
 ], "catalog page");
 requireIncludes(productPage, [
   "fetchRichProduct(productId, locale)",
-  "fetchRichCatalog({",
+  "canPurchase",
   "addRemoteCartItem(",
   "getGuestCartSessionId()",
 ], "product detail page");

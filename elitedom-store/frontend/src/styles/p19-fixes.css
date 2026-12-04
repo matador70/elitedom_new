@@ -10,12 +10,14 @@
 }
 
 .el-store-footer__group > span,
-.el-store-footer__legal-links > span {
+.el-store-footer__legal-links > span,
+.el-store-footer__social-text > span {
   color: var(--el-text-secondary);
   font-size: 12px;
 }
 
-.el-store-footer__legal-links > span {
+.el-store-footer__legal-links > span,
+.el-store-footer__social-text > span {
   font-size: 10px;
   font-weight: 500;
 }
@@ -56,6 +58,7 @@
 .el-warranty-no-orders p { max-width: 420px; margin: 0; font-size: 12px; line-height: 1.55; }
 .el-warranty-no-orders a { color: var(--el-accent-primary); font-size: 11px; font-weight: 650; }
 
+:root[data-theme="light"] .el-social-dock,
 :root[data-theme="light"] .el-store-header,
 :root[data-theme="light"] .el-b2b-editorial,
 :root[data-theme="light"] .el-hero__stage {

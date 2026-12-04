@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
+  readonly VITE_STATIC_PREVIEW?: string;
   readonly VITE_API_URL?: string;
   readonly VITE_SITE_URL?: string;
   readonly VITE_MEDIA_URL?: string;

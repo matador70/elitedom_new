@@ -1,3 +1,4 @@
+import { clientEnv } from "@/lib/env";
 import { mergeGuestCart } from "@/lib/api";
 import { refreshSession } from "@/lib/auth-api";
 import { clearGuestCartSessionId, readGuestCartSessionId } from "@/lib/guest-cart";
@@ -47,6 +48,7 @@ export function clearStoredSession() {
 }
 
 export async function restoreSession(): Promise<CustomerSession | null> {
+  if (clientEnv.staticPreview) return null;
   const stored = readStoredSession();
   if (stored) return stored;
   try {

@@ -5,7 +5,7 @@ This directory is the canonical React 19 + TypeScript + Vite frontend for Elited
 ## Local development
 
 ```bash
-npm install
+npm ci
 VITE_API_URL=http://localhost:8000/api/v1 npm run dev
 ```
 
@@ -69,3 +69,29 @@ docker compose --env-file ../.env \
 ```
 
 Use a browser-reachable **HTTPS** API URL in production, not the internal Docker service hostname.
+
+## V5.1 Glass review
+
+The approved storefront replaces home, catalog, product, cart, checkout and confirmation. Existing account/admin routes and the monorepo remain. See [implementation evidence](../../docs/engineering/V51_IMPLEMENTATION.md).
+
+For an isolated local design demo (no API, credentials, orders or payments):
+
+```bash
+npm ci
+npm run preview:local
+```
+
+Open `http://127.0.0.1:3103/elitedom-NEW/`. Use another port only by running the equivalent Vite preview command manually. `dist-preview/` is separate from the production `dist/`. Prices/availability in this demo are pending; its confirmation is explicitly illustrative. Browser storage contains only demo cart product IDs and quantities. Never use this mode as an operational storefront.
+
+For automated browser evidence:
+
+```bash
+npx playwright install chromium
+npm run build:preview
+# Keep preview:local running in another terminal.
+npm run test:browser
+```
+
+`CHROME_PATH` can select an installed Chrome binary. `V51_URL` and `V51_OUTPUT` override the preview URL and screenshot directory. The matrix checks five widths, two languages and two themes. Structural source checks are contract checks, not proof of pixel equality or full accessibility conformance.
+
+Live development uses the existing API (`VITE_STATIC_PREVIEW=false`). Backend inventory, quote, stock and final totals remain authoritative. Email is required by the existing checkout API. Shipping providers, electronic payment acceptance, commercial policies and deployment operations still require separate verification.

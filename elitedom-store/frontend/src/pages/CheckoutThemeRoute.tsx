@@ -1,14 +1,5 @@
-import { ThemeToggle } from "@/components/store/ThemeToggle";
-import { useStoreLocale } from "@/hooks/useStoreLocale";
 import { CheckoutPage } from "@/pages/CheckoutPage";
-import "@/styles/checkout-theme-route.css";
-
+import { DemoCheckoutPage } from "@/pages/DemoCheckoutPage";
 export function CheckoutRoute() {
-  const [locale] = useStoreLocale();
-  return (
-    <div className="el-checkout-route-frame">
-      <ThemeToggle className="el-checkout-route-theme" locale={locale} />
-      <CheckoutPage />
-    </div>
-  );
+  return import.meta.env.VITE_STATIC_PREVIEW === "true" ? <DemoCheckoutPage /> : <CheckoutPage />;
 }

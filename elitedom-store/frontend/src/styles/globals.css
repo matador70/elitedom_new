@@ -158,7 +158,7 @@ img { display: block; max-width: 100%; }
 
 :root[data-theme="light"] .el-brand__mark { filter: brightness(0); }
 :root[data-theme="light"] .el-store-icon { filter: brightness(0.28); }
-:root[data-theme="light"] .el-footer-social__items img { filter: invert(1) hue-rotate(150deg); }
+:root[data-theme="light"] .el-social-dock__items img { filter: invert(1) hue-rotate(150deg); }
 
 /* Theme-safe global control states. Component styles may refine these, but must not
    force a dark canvas when the semantic theme is light. */

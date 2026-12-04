@@ -1,4 +1,5 @@
 import { CATALOG, CATEGORIES, findCatalogProduct } from "@/lib/catalog";
+import { PREVIEW_PRODUCTS, previewCategories } from "@/lib/preview-catalog";
 import { clientEnv } from "@/lib/env";
 import type { Category, Product } from "@/types/store";
 
@@ -10,7 +11,7 @@ const API_ORIGIN = (() => {
     return "";
   }
 })();
-const DEMO_FALLBACK = clientEnv.demoCatalogFallback;
+const DEMO_FALLBACK = clientEnv.staticPreview || clientEnv.demoCatalogFallback;
 const PRODUCT_PLACEHOLDER = "/images/gpu_card.png";
 const CATEGORY_PLACEHOLDER = "/template/images/categories/categories-02.png";
 
@@ -91,6 +92,7 @@ export class CatalogApiError extends Error {
 }
 
 async function request<T>(path: string): Promise<T> {
+  if (clientEnv.staticPreview) throw new CatalogApiError("Static preview has no API.", 0);
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -191,6 +193,11 @@ export async function fetchRichCatalogPage(input: {
   query?: string;
   category?: string;
   featured?: boolean;
+  brand?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  availability?: "in_stock" | "on_request";
+  sort?: "featured" | "price-asc" | "price-desc";
   page?: number;
   limit?: number;
 }): Promise<CatalogPageResult> {
@@ -204,6 +211,11 @@ export async function fetchRichCatalogPage(input: {
   if (input.query?.trim()) parameters.set("q", input.query.trim());
   if (input.category) parameters.set("category", input.category);
   if (input.featured !== undefined) parameters.set("featured", String(input.featured));
+  if (input.brand) parameters.set("brand", input.brand);
+  if (input.minPrice !== undefined) parameters.set("min_price", String(input.minPrice));
+  if (input.maxPrice !== undefined) parameters.set("max_price", String(input.maxPrice));
+  if (input.availability) parameters.set("availability", input.availability);
+  if (input.sort) parameters.set("sort", input.sort);
   try {
     const payload = await request<ApiProductList>(`/catalog/products?${parameters}`);
     return {
@@ -215,7 +227,11 @@ export async function fetchRichCatalogPage(input: {
   } catch (error) {
     if (!DEMO_FALLBACK || (error instanceof CatalogApiError && error.status !== 0)) throw error;
     const normalizedQuery = input.query?.trim().toLowerCase();
-    const filtered = CATALOG.filter((product) =>
+    const filtered = (clientEnv.staticPreview ? PREVIEW_PRODUCTS : CATALOG).filter((product) =>
+      (!input.brand || product.brand.toLowerCase() === input.brand.toLowerCase()) &&
+      (input.minPrice === undefined || (!product.previewOnly && product.priceEgp >= input.minPrice)) &&
+      (input.maxPrice === undefined || (!product.previewOnly && product.priceEgp <= input.maxPrice)) &&
+      (!input.availability || (!product.previewOnly && (input.availability === "in_stock" ? product.stockQty > 0 : product.stockQty <= 0 && product.dropshipEnabled))) &&
       (!input.category || product.category === input.category) &&
       (input.featured === undefined || product.featured === input.featured) &&
       (!normalizedQuery ||
@@ -225,6 +241,8 @@ export async function fetchRichCatalogPage(input: {
           .toLowerCase()
           .includes(normalizedQuery)),
     );
+    if (input.sort === "price-asc") filtered.sort((a, b) => a.priceEgp - b.priceEgp);
+    if (input.sort === "price-desc") filtered.sort((a, b) => b.priceEgp - a.priceEgp);
     const start = (page - 1) * limit;
     return {
       products: filtered.slice(start, start + limit),
@@ -258,6 +276,7 @@ export async function fetchRichProduct(
   } catch (error) {
     if (error instanceof CatalogApiError && error.status === 404) return undefined;
     if (!DEMO_FALLBACK || (error instanceof CatalogApiError && error.status !== 0)) throw error;
+    if (clientEnv.staticPreview) return PREVIEW_PRODUCTS.find(product => product.id === identifier);
     return findCatalogProduct(identifier) ?? CATALOG.find((product) => product.slug === identifier);
   }
 }
@@ -267,6 +286,6 @@ export async function fetchRichCategories(locale: CatalogLocale): Promise<Catego
     return (await request<ApiCategory[]>(`/catalog/categories?locale=${locale}`)).map(mapCategory);
   } catch (error) {
     if (!DEMO_FALLBACK || (error instanceof CatalogApiError && error.status !== 0)) throw error;
-    return CATEGORIES;
+    return clientEnv.staticPreview ? previewCategories(locale) : CATEGORIES;
   }
 }

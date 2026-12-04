@@ -6,31 +6,75 @@ import { StoreIcon } from "@/components/store/StoreIcon";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
 import { removeRemoteCartItem, updateRemoteCartItem } from "@/lib/api";
 import { restoreSession } from "@/lib/auth-session";
-import { cartItemCount, cartSubtotal, loadGuestCart, type GuestCartSnapshot } from "@/lib/cart-data";
+import {
+  cartItemCount,
+  cartSubtotal,
+  loadGuestCart,
+  type GuestCartSnapshot,
+} from "@/lib/cart-data";
 import { purchasableQuantityLimit } from "@/lib/commerce-rules";
-import "@/styles/checkout.css";
+import { ProductMedia } from "@/components/store/ProductMedia";
+import { clientEnv } from "@/lib/env";
+import { changePreviewCart } from "@/lib/preview-cart";
 
 const copy = {
   en: {
-    title: "Your cart", item: "item", items: "items", local: "In stock", onRequest: "Available on request", warranty: "warranty", remove: "Remove",
-    summary: "Order summary", products: "Products", shipping: "Shipping", calculated: "Calculated at checkout",
-    total: "Estimated pre-shipping total", continue: "Continue to checkout", secure: "Secure checkout · Encrypted connection",
-    emptyTitle: "Your cart is ready for hardware.", emptyText: "Add a product from the catalogue and it will stay linked to your cart.",
-    shop: "Shop hardware", error: "We could not load your cart.", retry: "Retry", mutationError: "We could not update this cart item. Try again.",
-    decrease: "Decrease quantity", increase: "Increase quantity", loading: "Loading cart",
+    title: "Your cart",
+    item: "item",
+    items: "items",
+    local: "In stock",
+    onRequest: "Available on request",
+    warranty: "warranty",
+    remove: "Remove",
+    summary: "Order summary",
+    products: "Products",
+    shipping: "Shipping",
+    calculated: "Calculated at checkout",
+    total: "Estimated pre-shipping total",
+    continue: "Continue to checkout",
+    secure: "Final total is confirmed at checkout",
+    emptyTitle: "Your cart is empty.",
+    emptyText:
+      "Add a product from the catalogue and it will stay linked to your cart.",
+    shop: "Shop products",
+    error: "We could not load your cart.",
+    retry: "Retry",
+    mutationError: "We could not update this cart item. Try again.",
+    decrease: "Decrease quantity",
+    increase: "Increase quantity",
+    loading: "Loading cart",
   },
   ar: {
-    title: "سلة التسوق", item: "منتج", items: "منتجات", local: "متوفر", onRequest: "متاح حسب الطلب", warranty: "ضمان", remove: "إزالة",
-    summary: "ملخص الطلب", products: "المنتجات", shipping: "الشحن", calculated: "يُحسب عند إتمام الطلب",
-    total: "الإجمالي المبدئي قبل الشحن", continue: "متابعة لإتمام الطلب", secure: "إتمام طلب آمن · اتصال مشفر",
-    emptyTitle: "السلة جاهزة للهاردوير.", emptyText: "أضف منتج من الكتالوج وهيفضل مرتبط بسلتك.",
-    shop: "تسوّق الهاردوير", error: "تعذر تحميل السلة.", retry: "حاول تاني", mutationError: "تعذر تحديث المنتج في السلة. حاول تاني.",
-    decrease: "قلّل الكمية", increase: "زوّد الكمية", loading: "جارٍ تحميل السلة",
+    title: "سلة التسوق",
+    item: "منتج",
+    items: "منتجات",
+    local: "متوفر",
+    onRequest: "متاح حسب الطلب",
+    warranty: "ضمان",
+    remove: "إزالة",
+    summary: "ملخص الطلب",
+    products: "المنتجات",
+    shipping: "الشحن",
+    calculated: "يُحسب عند إتمام الطلب",
+    total: "الإجمالي المبدئي قبل الشحن",
+    continue: "متابعة لإتمام الطلب",
+    secure: "الإجمالي النهائي يتأكد عند إتمام الطلب",
+    emptyTitle: "سلتك فارغة.",
+    emptyText: "أضف منتج من الكتالوج وهيفضل مرتبط بسلتك.",
+    shop: "تسوق المنتجات",
+    error: "تعذر تحميل السلة.",
+    retry: "حاول تاني",
+    mutationError: "تعذر تحديث المنتج في السلة. حاول تاني.",
+    decrease: "قلّل الكمية",
+    increase: "زوّد الكمية",
+    loading: "جارٍ تحميل السلة",
   },
 } as const;
 
 function formatEgp(value: number, locale: "en" | "ar") {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", {
+    maximumFractionDigits: 0,
+  }).format(value);
 }
 
 export function CartPage() {
@@ -71,20 +115,43 @@ export function CartPage() {
       .finally(() => {
         if (active) setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [locale]);
 
   async function updateQuantity(itemId: number | undefined, quantity: number) {
-    if (!snapshot || pendingItemId !== null || !itemId || quantity < 1 || quantity > 100) return;
+    if (
+      !snapshot ||
+      pendingItemId !== null ||
+      !itemId ||
+      quantity < 1 ||
+      quantity > 100
+    )
+      return;
     const previousSnapshot = snapshot;
     setPendingItemId(itemId);
     setMutationError(null);
     setSnapshot({
       ...snapshot,
-      items: snapshot.items.map((item) => item.serverItemId === itemId ? { ...item, quantity } : item),
+      items: snapshot.items.map((item) =>
+        item.serverItemId === itemId ? { ...item, quantity } : item,
+      ),
     });
     try {
-      await updateRemoteCartItem(itemId, quantity, snapshot.sessionId, snapshot.session);
+      if (clientEnv.staticPreview)
+        changePreviewCart(
+          snapshot.items.find((item) => item.serverItemId === itemId)!.product
+            .id,
+          quantity,
+        );
+      else
+        await updateRemoteCartItem(
+          itemId,
+          quantity,
+          snapshot.sessionId,
+          snapshot.session,
+        );
       window.dispatchEvent(new CustomEvent("elitedom:cart-updated"));
     } catch {
       setSnapshot(previousSnapshot);
@@ -99,9 +166,23 @@ export function CartPage() {
     const previousSnapshot = snapshot;
     setPendingItemId(itemId);
     setMutationError(null);
-    setSnapshot({ ...snapshot, items: snapshot.items.filter((item) => item.serverItemId !== itemId) });
+    setSnapshot({
+      ...snapshot,
+      items: snapshot.items.filter((item) => item.serverItemId !== itemId),
+    });
     try {
-      await removeRemoteCartItem(itemId, snapshot.sessionId, snapshot.session);
+      if (clientEnv.staticPreview)
+        changePreviewCart(
+          snapshot.items.find((item) => item.serverItemId === itemId)!.product
+            .id,
+          0,
+        );
+      else
+        await removeRemoteCartItem(
+          itemId,
+          snapshot.sessionId,
+          snapshot.session,
+        );
       window.dispatchEvent(new CustomEvent("elitedom:cart-updated"));
     } catch {
       setSnapshot(previousSnapshot);
@@ -114,61 +195,181 @@ export function CartPage() {
   const items = snapshot?.items ?? [];
   const count = cartItemCount(items);
   const subtotal = cartSubtotal(items);
-  const cartMutationPending = pendingItemId !== null;
 
   return (
-    <div className="el-checkout-page">
+    <div className="el-v51-page">
       <div className="el-storefront__shell">
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
-        <main>
-          <section className="el-cart-intro"><h1>{text.title}</h1>{!loading && !error ? <p>{count} {count === 1 ? text.item : text.items}</p> : null}</section>
-          {loading ? <div aria-busy="true" aria-label={text.loading} className="el-cart-loading"><div /><div /><div /></div> : null}
-          {!loading && error ? <div className="el-cart-empty"><StoreIcon name="returns" size={30} /><h2>{text.error}</h2><button onClick={() => void reload()} type="button">{text.retry}</button></div> : null}
-          {!loading && !error && items.length === 0 ? <div className="el-cart-empty"><StoreIcon name="cart" size={34} /><h2>{text.emptyTitle}</h2><p>{text.emptyText}</p><Link to="/catalog">{text.shop} <StoreIcon name="arrow" size={15} /></Link></div> : null}
-          {!loading && !error && items.length > 0 ? (
-            <div className="el-cart-layout">
-              <section className="el-cart-items" aria-label={text.title}>
-                {mutationError ? <p aria-live="assertive" className="el-cart-mutation-error" role="alert">{mutationError}</p> : null}
-                {items.map((item) => {
-                  const quantityLimit = purchasableQuantityLimit(item.product.stockQty, item.product.dropshipEnabled);
-                  const canIncrease = item.quantity < quantityLimit;
-                  return (
-                    <article className="el-cart-item" key={item.serverItemId ?? item.product.id}>
-                      <div className="el-cart-item__media"><img alt={item.product.name} onError={(event) => { event.currentTarget.hidden = true; }} src={item.product.image} /></div>
-                      <div className="el-cart-item__info">
-                        <Link dir="auto" to={`/products/${encodeURIComponent(item.product.id)}`}>{item.product.name}</Link>
-                        <p dir="auto">{item.product.specs.slice(0, 2).map((spec) => spec.value).join(" · ") || item.product.categoryName}</p>
-                        <span className={item.product.dropshipEnabled && item.product.stockQty <= 0 ? "el-cart-item__availability is-on-request" : "el-cart-item__availability is-in-stock"}>{item.product.dropshipEnabled && item.product.stockQty <= 0 ? text.onRequest : text.local}{item.product.warrantyMonths > 0 ? ` · ${item.product.warrantyMonths}m ${text.warranty}` : ""}</span>
-                        <button disabled={cartMutationPending} onClick={() => void removeItem(item.serverItemId)} type="button">{text.remove}</button>
-                      </div>
-                      <strong className="el-cart-item__price" dir="ltr">{formatEgp(item.product.priceEgp * item.quantity, locale)} EGP</strong>
-                      <div className="el-cart-quantity">
-                        <button aria-label={text.decrease} disabled={cartMutationPending || item.quantity <= 1} onClick={() => void updateQuantity(item.serverItemId, item.quantity - 1)} type="button"><StoreIcon name="minus" size={16} /></button>
-                        <span>{item.quantity}</span>
-                        <button aria-label={text.increase} disabled={cartMutationPending || !canIncrease} onClick={() => void updateQuantity(item.serverItemId, item.quantity + 1)} type="button"><StoreIcon name="plus" size={16} /></button>
+        <main className="el-v51-main">
+          <h1>{text.title}</h1>
+          {loading ? (
+            <p role="status">{text.loading}</p>
+          ) : error ? (
+            <section className="el-v51-panel el-v51-state">
+              <h2>{text.error}</h2>
+              <button
+                className="el-v51-button"
+                onClick={() => void reload()}
+                type="button"
+              >
+                {text.retry}
+              </button>
+            </section>
+          ) : items.length === 0 ? (
+            <section className="el-v51-panel el-v51-state">
+              <StoreIcon name="cart" size={32} />
+              <h2>{text.emptyTitle}</h2>
+              <p>{text.emptyText}</p>
+              <Link className="el-v51-button" to="/catalog">
+                {text.shop}
+              </Link>
+            </section>
+          ) : (
+            <>
+              <p>
+                {count} {count === 1 ? text.item : text.items}
+              </p>
+              <div className="el-v51-columns">
+                <section className="el-v51-cart-items">
+                  {items.map((item) => (
+                    <article
+                      className="el-v51-panel el-v51-cart-item"
+                      key={item.product.id}
+                    >
+                      <ProductMedia
+                        src={item.product.image}
+                        alt={item.product.name}
+                        locale={locale}
+                        className={
+                          item.product.previewOnly
+                            ? "el-preview-photo el-preview-photo--" +
+                              item.product.id
+                            : ""
+                        }
+                      />
+                      <div>
+                        <h2 dir="auto">
+                          <Link
+                            to={
+                              "/products/" + encodeURIComponent(item.product.id)
+                            }
+                          >
+                            {item.product.name}
+                          </Link>
+                        </h2>
+                        <p>
+                          {item.product.previewOnly
+                            ? locale === "ar"
+                              ? "السعر قيد التحديد"
+                              : "Price pending"
+                            : formatEgp(
+                                item.product.priceEgp * item.quantity,
+                                locale,
+                              ) + " EGP"}
+                        </p>
+                        <div className="el-v51-quantity">
+                          <button
+                            type="button"
+                            aria-label={text.decrease}
+                            disabled={
+                              pendingItemId !== null || item.quantity <= 1
+                            }
+                            onClick={() =>
+                              void updateQuantity(
+                                item.serverItemId,
+                                item.quantity - 1,
+                              )
+                            }
+                          >
+                            −
+                          </button>
+                          <span>{item.quantity}</span>
+                          <button
+                            type="button"
+                            aria-label={text.increase}
+                            disabled={
+                              pendingItemId !== null ||
+                              item.quantity >=
+                                (clientEnv.staticPreview
+                                  ? 100
+                                  : purchasableQuantityLimit(
+                                      item.product.stockQty,
+                                      item.product.dropshipEnabled,
+                                    ))
+                            }
+                            onClick={() =>
+                              void updateQuantity(
+                                item.serverItemId,
+                                item.quantity + 1,
+                              )
+                            }
+                          >
+                            +
+                          </button>
+                        </div>
+                        <button
+                          className="el-v51-text-button"
+                          disabled={pendingItemId !== null}
+                          onClick={() => void removeItem(item.serverItemId)}
+                          type="button"
+                        >
+                          {text.remove}
+                        </button>
                       </div>
                     </article>
-                  );
-                })}
-              </section>
-              <aside className="el-order-summary el-order-summary--cart">
-                <h2>{text.summary}</h2>
-                <SummaryRow label={text.products} value={`${formatEgp(subtotal, locale)} EGP`} />
-                <SummaryRow label={text.shipping} value={text.calculated} />
-                <div className="el-summary-divider" />
-                <SummaryRow emphasis label={text.total} value={`${formatEgp(subtotal, locale)} EGP`} />
-                <button className="el-summary-primary" disabled={cartMutationPending} onClick={() => navigate("/checkout")} type="button">{text.continue}</button>
-                <p className="el-summary-security">{text.secure}</p>
-              </aside>
-            </div>
-          ) : null}
+                  ))}
+                  {mutationError ? <p role="alert">{mutationError}</p> : null}
+                  <Link
+                    className="el-v51-button el-v51-button--secondary"
+                    to="/catalog"
+                  >
+                    {locale === "ar" ? "متابعة التسوق" : "Continue shopping"}
+                  </Link>
+                </section>
+                <aside className="el-v51-panel el-v51-summary">
+                  <h2>{text.summary}</h2>
+                  <div>
+                    <span>{text.products}</span>
+                    <strong>
+                      {clientEnv.staticPreview
+                        ? "— EGP"
+                        : formatEgp(subtotal, locale) + " EGP"}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>{text.shipping}</span>
+                    <strong>{text.calculated}</strong>
+                  </div>
+                  <div className="el-v51-summary-total">
+                    <span>{text.total}</span>
+                    <strong>
+                      {clientEnv.staticPreview
+                        ? "— EGP"
+                        : formatEgp(subtotal, locale) + " EGP"}
+                    </strong>
+                  </div>
+                  <p>
+                    {clientEnv.staticPreview
+                      ? locale === "ar"
+                        ? "المبالغ والتوفر غير مؤكدين في هذه المعاينة."
+                        : "Amounts and availability are not confirmed in this preview."
+                      : text.secure}
+                  </p>
+                  <button
+                    className="el-v51-button"
+                    disabled={pendingItemId !== null}
+                    onClick={() => navigate("/checkout")}
+                    type="button"
+                  >
+                    {text.continue}
+                  </button>
+                </aside>
+              </div>
+            </>
+          )}
         </main>
         <StoreFooter locale={locale} />
       </div>
     </div>
   );
-}
-
-function SummaryRow({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
-  return <div className={emphasis ? "el-summary-row is-emphasis" : "el-summary-row"}><span>{label}</span><strong>{value}</strong></div>;
 }

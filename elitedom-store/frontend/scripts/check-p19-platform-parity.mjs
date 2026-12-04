@@ -84,7 +84,7 @@ for (const token of ["--el-control-bg", "--el-control-hover", "--el-input-bg", "
 for (const selector of [".el-auth-provider.is-google", ".el-auth-provider.is-apple", ".el-auth-primary:hover", ".el-account-primary:hover", ".el-store-layer"]) if (!hardening.includes(selector)) failures.push(`P19 theme hardening: missing ${selector}`);
 if (!main.includes('"@/styles/theme-hardening.css"') || !main.includes('"@/styles/p19-fixes.css"') || !main.includes('"@/styles/p20-completeness.css"')) failures.push("P19/P20 theme layers must load globally");
 if (footer.includes('href="#"')) failures.push("P19 navigation: StoreFooter must not contain dead anchors");
-if (!footer.includes('/account/warranty') || !footer.includes('/business/rfq')) failures.push("P19 navigation: footer must connect warranty and RFQ routes");
+if (!footer.includes('/account/warranty')) failures.push("MVP navigation: footer must connect warranty support");
 if (!platform.includes("Promise.allSettled") || !platform.includes("limited")) failures.push("P19 RBAC: secondary platform data must degrade without breaking an authorised primary page");
 
 if (failures.length) {

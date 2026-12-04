@@ -9,6 +9,7 @@ export type ProductSpec = {
 };
 
 export type Product = {
+  previewOnly?: boolean;
   id: string;
   slug?: string;
   sku: string;
@@ -67,7 +68,6 @@ export type CheckoutDetails = {
   notes?: string;
   useLoyaltyPoints: boolean;
   expectedTotal?: string;
-  checkoutCartId?: number;
 };
 
 export type CheckoutResult = {

@@ -1,3 +1,5 @@
+import { clientEnv } from "@/lib/env";
+import { readPreviewCart } from "@/lib/preview-cart";
 import { fetchRemoteCart, mapRemoteCart } from "@/lib/api";
 import { fetchRichCatalog } from "@/lib/catalog-api";
 import { getGuestCartSessionId } from "@/lib/guest-cart";
@@ -14,6 +16,7 @@ export async function loadGuestCart(
   locale: StoreLocale,
   session?: CustomerSession | null,
 ): Promise<GuestCartSnapshot> {
+  if (clientEnv.staticPreview) return { items: readPreviewCart() };
   const sessionId = session ? undefined : getGuestCartSessionId();
   const cart = await fetchRemoteCart(sessionId, session);
   const serverItems = mapRemoteCart(cart);

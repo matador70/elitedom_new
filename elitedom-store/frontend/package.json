@@ -18,7 +18,10 @@
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "start": "vite preview --host 0.0.0.0 --port 3000",
-    "lint": "npm run check:figma-parity && npm run check:p19 && npm run check:ui-completeness && npm run check:route-api-wiring && eslint ."
+    "lint": "npm run check:figma-parity && npm run check:p19 && npm run check:ui-completeness && npm run check:route-api-wiring && eslint .",
+    "build:preview": "node scripts/build-static-preview.mjs",
+    "preview:local": "npm run build:preview && vite preview --outDir=dist-preview --base=/elitedom-NEW/ --host 127.0.0.1 --port 3103 --strictPort",
+    "test:browser": "node scripts/verify-v51-browser.mjs"
   },
   "dependencies": {
     "react": "19.2.8",
@@ -36,6 +39,7 @@
     "eslint-plugin-react-hooks": "^7.0.0",
     "eslint-plugin-react-refresh": "^0.4.0",
     "globals": "^16.0.0",
+    "playwright": "1.62.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "typescript-eslint": "^8.0.0",

@@ -109,6 +109,7 @@ async function request<T>(
   options: RequestInit = {},
   accessToken?: string,
 ): Promise<T> {
+  if (clientEnv.staticPreview) throw new ApiError("Demo preview: live operations are disabled.", 0);
   const headers = new Headers(options.headers);
   headers.set("Accept", "application/json");
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");

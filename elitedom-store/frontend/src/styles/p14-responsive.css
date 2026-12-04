@@ -2399,6 +2399,60 @@
     display: none;
   }
 
+  .el-social-dock {
+    position: static;
+    width: 100%;
+    min-height: 116px;
+    margin: 0;
+    padding: 14px 0;
+    gap: 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .el-social-dock__label {
+    color: var(--el-accent-primary);
+    font-size: 9px;
+    letter-spacing: 0.11em;
+  }
+
+  .el-social-dock__accent {
+    display: none;
+  }
+
+  .el-social-dock__items {
+    display: flex;
+    width: min(344px, calc(100% - 46px));
+    min-height: 72px;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--el-glass-border);
+    border-radius: 22px;
+    background: var(--el-glass-panel);
+    box-shadow: 0 10px 14px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(6px);
+  }
+
+  .el-social-dock__items::before {
+    content: "";
+    width: 2px;
+    height: 20px;
+    flex: 0 0 2px;
+    border-radius: 1px;
+    background: var(--el-accent-primary);
+  }
+
+  .el-social-dock__items a,
+  .el-social-dock__items img {
+    width: 48px;
+    height: 48px;
+  }
+
   .el-store-footer {
     width: 100%;
     min-height: 1000px;
@@ -2454,7 +2508,8 @@
   }
 
   .el-store-footer__group a,
-  .el-store-footer__legal-links a {
+  .el-store-footer__legal-links a,
+  .el-store-footer__social-text a {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
@@ -2490,13 +2545,15 @@
     justify-content: flex-end;
   }
 
-  .el-store-footer__legal-links {
+  .el-store-footer__legal-links,
+  .el-store-footer__social-text {
     flex-wrap: wrap;
     gap: 12px 14px;
   }
 
   .el-store-footer__vat,
-  .el-store-footer__legal-links a {
+  .el-store-footer__legal-links a,
+  .el-store-footer__social-text a {
     font-size: 10px;
   }
 }
@@ -2692,6 +2749,29 @@
 
   .el-storefront[data-locale] main {
     padding-bottom: 28px;
+  }
+
+  .el-storefront[data-locale] .el-social-dock {
+    position: static;
+    width: 100%;
+    min-height: 116px;
+    margin: 0;
+    flex-direction: column;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .el-storefront[data-locale] .el-social-dock__items {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px;
+    border: 1px solid var(--el-glass-border);
+    border-radius: 20px;
+    background: var(--el-glass-panel);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.12);
+    backdrop-filter: blur(7px);
   }
 
   .el-storefront[data-locale] .el-store-footer__groups {
