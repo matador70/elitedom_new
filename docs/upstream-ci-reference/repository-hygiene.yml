@@ -1,0 +1,77 @@
+name: Repository Hygiene
+
+on:
+  push:
+    paths:
+      - ".editorconfig"
+      - ".gitattributes"
+      - ".gitignore"
+      - "CODE_OF_CONDUCT.md"
+      - "CONTRIBUTING.md"
+      - "README.md"
+      - "SECURITY.md"
+      - ".github/**"
+      - "docs/**"
+      - "nextjs-ecommerce-template-main/**"
+      - "elitedom-store/.gitignore"
+      - "elitedom-store/Makefile"
+      - "elitedom-store/README.md"
+      - "elitedom-store/SETUP_AND_ENV_GUIDE.md"
+      - "elitedom-store/backend/README.md"
+      - "elitedom-store/backend/package-lock.json"
+      - "elitedom-store/docs/**"
+      - "elitedom-store/frontend/README.md"
+      - "elitedom-store/frontend/AGENTS.md"
+      - "elitedom-store/frontend/CLAUDE.md"
+      - "elitedom-store/frontend/public/**"
+      - "elitedom-store/infrastructure/README.md"
+      - "elitedom-store/odoo/README.md"
+      - "elitedom-store/scripts/**"
+  pull_request:
+    paths:
+      - ".editorconfig"
+      - ".gitattributes"
+      - ".gitignore"
+      - "CODE_OF_CONDUCT.md"
+      - "CONTRIBUTING.md"
+      - "README.md"
+      - "SECURITY.md"
+      - ".github/**"
+      - "docs/**"
+      - "nextjs-ecommerce-template-main/**"
+      - "elitedom-store/.gitignore"
+      - "elitedom-store/Makefile"
+      - "elitedom-store/README.md"
+      - "elitedom-store/SETUP_AND_ENV_GUIDE.md"
+      - "elitedom-store/backend/README.md"
+      - "elitedom-store/backend/package-lock.json"
+      - "elitedom-store/docs/**"
+      - "elitedom-store/frontend/README.md"
+      - "elitedom-store/frontend/AGENTS.md"
+      - "elitedom-store/frontend/CLAUDE.md"
+      - "elitedom-store/frontend/public/**"
+      - "elitedom-store/infrastructure/README.md"
+      - "elitedom-store/odoo/README.md"
+      - "elitedom-store/scripts/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hygiene-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repository-hygiene:
+    name: Validate repository and documentation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Validate canonical source and generated-file policy
+        run: python3 elitedom-store/scripts/check_repository_hygiene.py
+
+      - name: Validate enterprise documentation contract
+        run: python3 elitedom-store/scripts/validate_documentation.py

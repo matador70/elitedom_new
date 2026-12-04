@@ -1,0 +1,5 @@
+# ELITEDOM NEW agent instructions
+
+Commercial launch edition: small scope, enterprise-grade quality. Preserve React/Vite, TypeScript, FastAPI and Odoo. No unnecessary dependencies, paid services, framework migrations, invented commercial data or secrets. Before frontend work, read the relevant repository skills under .agents/skills; use frontend-design and commerce-ux for visual/flow work, react-engineering for code, accessibility-polish and browser-qa for review. Preserve server-owned totals and authorization. Check current branch and PR state before writing. Make focused changes and verify results; do not confuse Pages demo with real production. Keep the ULTIMATE upstream repo separate.
+
+These five locally authored instruction-only skills are curated adaptations inspired by linked public sources, not full copies or globally installed plugins. Review upstream source and license before importing code or running third-party scripts. No runtime dependencies or production settings are added by these files.
