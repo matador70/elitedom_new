@@ -7,7 +7,7 @@ import { StoreIcon, type StoreIconName } from "@/components/store/StoreIcon";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
 import { restoreSession } from "@/lib/auth-session";
 import { cartSubtotal, loadGuestCart, type GuestCartSnapshot } from "@/lib/cart-data";
-import { submitRoutedCheckout } from "@/lib/checkout-api";
+import { fetchCheckoutQuote, submitRoutedCheckout, type CheckoutQuote } from "@/lib/checkout-api";
 import type { CheckoutDetails, CheckoutResult } from "@/types/store";
 import "@/styles/checkout.css";
 
@@ -85,7 +85,7 @@ const copy = {
 } as const;
 
 function formatEgp(value: number, locale: "en" | "ar") {
-  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 0 }).format(value);
+  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", { maximumFractionDigits: 2 }).format(value);
 }
 
 export function CheckoutPage() {
@@ -94,6 +94,10 @@ export function CheckoutPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [payment, setPayment] = useState<PaymentChoice>("cod");
+  const [governorate, setGovernorate] = useState("");
+  const [quote, setQuote] = useState<CheckoutQuote | null>(null);
+  const [quoteError, setQuoteError] = useState(false);
+  const [quoteRetry, setQuoteRetry] = useState(0);
   const [submitState, setSubmitState] = useState<SubmitState>({ status: "idle" });
   const text = copy[locale];
 
@@ -128,12 +132,27 @@ export function CheckoutPage() {
     return () => { active = false; };
   }, [locale]);
 
+  useEffect(() => {
+    if (!snapshot || !governorate || snapshot.items.length === 0) return;
+    const controller = new AbortController();
+    fetchCheckoutQuote(governorate, snapshot.session, snapshot.sessionId, controller.signal)
+      .then((value) => { if (!controller.signal.aborted) setQuote(value); })
+      .catch(() => { if (!controller.signal.aborted) setQuoteError(true); });
+    return () => controller.abort();
+  }, [snapshot, governorate, quoteRetry]);
+
+  function selectGovernorate(value: string) {
+    setQuote(null);
+    setQuoteError(false);
+    setGovernorate(value);
+  }
+
   const items = snapshot?.items ?? [];
   const subtotal = cartSubtotal(items);
 
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!snapshot || items.length === 0 || submitState.status === "submitting") return;
+    if (!snapshot || !quote || items.length === 0 || submitState.status === "submitting") return;
     const form = new FormData(event.currentTarget);
     const details: CheckoutDetails = {
       fullName: String(form.get("fullName") ?? "").trim(),
@@ -143,6 +162,7 @@ export function CheckoutPage() {
       shippingAddress: String(form.get("street") ?? "").trim(),
       paymentMethod: payment === "cod" ? "cash_on_delivery" : payment === "card" ? "credit_card" : "mobile_wallet",
       useLoyaltyPoints: false,
+      expectedTotal: quote.amount_total,
     };
 
     setSubmitState({ status: "submitting" });
@@ -168,7 +188,7 @@ export function CheckoutPage() {
           <CheckoutResultPanel
             authenticated={Boolean(snapshot?.session)}
             locale={locale}
-            onRetry={() => setSubmitState({ status: "idle" })}
+            onRetry={() => { setQuote(null); setQuoteError(false); setQuoteRetry((value) => value + 1); setSubmitState({ status: "idle" }); }}
             state={submitState as Exclude<SubmitState, { status: "idle" } | { status: "submitting" }>}
             total={subtotal}
           />
@@ -197,7 +217,7 @@ export function CheckoutPage() {
                     <CheckoutField autoComplete="email" icon="mail" inputMode="email" label={text.email} name="email" placeholder={text.emailPlaceholder} required type="email" />
                     <div className="el-checkout-fields__two">
                       <CheckoutField autoComplete="tel" icon="phone" inputMode="tel" label={text.phone} name="phone" pattern="^(?:\+20|0)1[0125][0-9]{8}$" placeholder={text.phonePlaceholder} required type="tel" />
-                      <GovernorateField label={text.governorate} locale={locale} placeholder={text.governoratePlaceholder} />
+                      <GovernorateField label={text.governorate} locale={locale} placeholder={text.governoratePlaceholder} value={governorate} onChange={selectGovernorate} />
                     </div>
                     <CheckoutField autoComplete="street-address" icon="location" label={text.street} minLength={5} name="street" placeholder={text.streetPlaceholder} required />
                   </div>
@@ -214,7 +234,7 @@ export function CheckoutPage() {
                 </section>
                 <section className="el-checkout-panel el-checkout-review">
                   <PanelHeading number="03" title={text.review} /><p>{text.reviewMeta}</p>
-                  <button className="el-place-order" disabled={submitState.status === "submitting"} type="submit">
+                  <button className="el-place-order" disabled={!quote || submitState.status === "submitting"} type="submit">
                     <StoreIcon name="check" size={17} />
                     {submitState.status === "submitting" ? text.placing : text.placeOrder}
                   </button>
@@ -226,7 +246,14 @@ export function CheckoutPage() {
                 <div className="el-checkout-summary-items">
                   {items.map((item) => <div className="el-checkout-summary-item" key={item.serverItemId ?? item.product.id}><div><img alt="" onError={(event) => { event.currentTarget.hidden = true; }} src={item.product.image} /></div><span><strong>{item.product.name}</strong><small>{text.qty} {item.quantity}</small></span><b>{formatEgp(item.product.priceEgp * item.quantity, locale)} EGP</b></div>)}
                 </div>
-                <div className="el-summary-divider" /><SummaryRow label={text.subtotal} value={`${formatEgp(subtotal, locale)} EGP`} /><SummaryRow label={text.shipping} value={text.calculated} /><SummaryRow emphasis label={text.total} value={`${formatEgp(subtotal, locale)} EGP`} /><p className="el-summary-security">{text.encrypted}</p>
+                <div className="el-summary-divider" />
+                <SummaryRow label={text.subtotal} value={`${formatEgp(quote ? Number(quote.amount_subtotal) : subtotal, locale)} EGP`} />
+                <SummaryRow label={text.shipping} value={quote ? `${formatEgp(Number(quote.amount_shipping), locale)} EGP` : "—"} />
+                <SummaryRow label={locale === "ar" ? "الضريبة" : "Tax"} value={quote ? `${formatEgp(Number(quote.amount_tax), locale)} EGP` : "—"} />
+                <SummaryRow emphasis label={locale === "ar" ? "الإجمالي النهائي" : "Order total"} value={quote ? `${formatEgp(Number(quote.amount_total), locale)} EGP` : "—"} />
+                {!governorate ? <p>{text.governoratePlaceholder}</p> : !quote && !quoteError ? <p role="status">{locale === "ar" ? "جاري حساب الإجمالي…" : "Calculating total…"}</p> : null}
+                {quoteError ? <p role="alert">{locale === "ar" ? "تعذر حساب الإجمالي." : "Could not calculate total."} <button type="button" onClick={() => { setQuoteError(false); setQuoteRetry((value) => value + 1); }}>{text.retry}</button></p> : null}
+                <p className="el-summary-security">{text.encrypted}</p>
               </aside>
             </form>
           ) : null}
@@ -246,7 +273,7 @@ function CheckoutField({ icon, label, ...inputProps }: { icon: StoreIconName; la
   return <label className="el-checkout-field"><span>{label}</span><div><StoreIcon name={icon} size={18} /><input dir={technicalInput ? "ltr" : "auto"} {...inputProps} /></div></label>;
 }
 
-function GovernorateField({ label, locale, placeholder }: { label: string; locale: "en" | "ar"; placeholder: string }) {
+function GovernorateField({ label, locale, placeholder, value, onChange }: { label: string; locale: "en" | "ar"; placeholder: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="el-checkout-field">
       <span>{label}</span>
@@ -255,7 +282,8 @@ function GovernorateField({ label, locale, placeholder }: { label: string; local
         <select
           aria-label={label}
           autoComplete="address-level1"
-          defaultValue=""
+          value={value}
+          onChange={(event) => onChange(event.currentTarget.value)}
           name="governorate"
           required
           style={{ minWidth: 0, flex: 1, border: 0, outline: 0, color: "var(--el-text-primary)", background: "transparent", fontSize: 13 }}

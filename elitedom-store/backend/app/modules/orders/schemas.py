@@ -66,6 +66,7 @@ class CheckoutRequest(BaseModel):
     shipping_governorate: str = Field(default="Cairo", max_length=64)
     payment_method: PaymentMethod = PaymentMethod.CREDIT_CARD
     use_loyalty_points: bool = False
+    expected_total: Optional[Decimal] = Field(default=None, ge=0, max_digits=14, decimal_places=2)
     notes: Optional[str] = Field(default=None, max_length=2000)
     # ``guest_*`` aliases keep the public API intuitive for clients that use
     # guest-specific naming while the canonical field names remain customer_*.
@@ -150,6 +151,14 @@ class SaleOrderResponse(BaseModel):
     notes: Optional[str] = None
     created_at: datetime
     order_lines: list[SaleOrderLineResponse] = []
+
+
+class CheckoutQuoteResponse(BaseModel):
+    amount_subtotal: Decimal
+    amount_shipping: Decimal
+    amount_tax: Decimal
+    amount_total: Decimal
+    currency: str
 
 
 class CheckoutResponse(BaseModel):
