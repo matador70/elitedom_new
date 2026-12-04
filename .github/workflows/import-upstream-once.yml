@@ -1,40 +1,61 @@
-name: Import upstream project
+name: Sync upstream project
 on:
   push:
     branches: [main]
     paths: ['.github/workflows/import-upstream-once.yml']
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: elitedom-upstream-sync
+  cancel-in-progress: false
 jobs:
-  import:
+  sync:
     if: github.repository == 'matador70/elitedom_new' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Import tracked project files without modifying workflow definitions
+      - name: Fetch upstream without executing its code
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          git init project
-          cd project
+          git init --bare project.git
+          cd project.git
           git remote add destination https://github.com/matador70/elitedom_new.git
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           echo "::add-mask::$auth"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags destination refs/heads/main:refs/remotes/destination/main
-          base=$(git rev-parse refs/remotes/destination/main)
-          test "$base" = "$GITHUB_SHA"
-          test "$(git rev-parse "$base^")" = "21af6a851fc2dffc5e97bc521171f4cf44e3c616"
-          test "$(git ls-tree -r --name-only "$base")" = "$(printf '%s\n' .github/workflows/import-upstream-once.yml LICENSE)"
-          git fetch --no-tags https://github.com/mhmdwaelanwr/elitedom-NEW.git refs/heads/main:refs/remotes/upstream/main
-          src=$(git rev-parse refs/remotes/upstream/main)
-          git read-tree "$src"
-          git ls-files -z .github/workflows | git update-index --force-remove -z --stdin
-          git ls-tree -r "$base" -- .github/workflows | git update-index --index-info
-          tree=$(git write-tree)
+          git_auth() { git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" "$@"; }
+          git_auth fetch --no-tags destination '+refs/heads/*:refs/remotes/destination/*'
+          git fetch --no-tags https://github.com/mhmdwaelanwr/elitedom-NEW.git '+refs/heads/*:refs/remotes/upstream/*' '+refs/tags/*:refs/tags/*'
+          main=$(git rev-parse refs/remotes/destination/main)
+          source=$(git rev-parse refs/remotes/upstream/main)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          commit=$(printf 'Import upstream project at %s\n' "$src" | git commit-tree "$tree" -p "$base" -p "$src")
-          git diff --exit-code "$src" "$commit" -- . ':(exclude).github/workflows/**'
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push destination "$commit:refs/heads/main"
+          base=$(git rev-parse --verify refs/remotes/destination/upstream-history 2>/dev/null || printf '%s' "$main")
+          parents=()
+          while read -r sha; do
+            if ! git merge-base --is-ancestor "$sha" "$base"; then parents+=(-p "$sha"); fi
+          done < <(git for-each-ref --format='%(objectname)' refs/remotes/upstream | sort -u)
+          if (( ${#parents[@]} > 0 )) || ! git show-ref --verify --quiet refs/remotes/destination/upstream-history; then
+            anchor=$(printf 'Archive upstream branch tips; main %s\n' "$source" | git commit-tree "$base^{tree}" -p "$base" "${parents[@]}")
+            git_auth push destination "$anchor:refs/heads/upstream-history"
+          fi
+          # Keep the user's main branch untouched. Never force-update an existing branch or tag.
+          if ! git_auth push destination "$source:refs/heads/upstream-main"; then
+            echo "::warning::Upstream main could not be fast-forwarded; source commits are retained in upstream-history."
+          fi
+          while read -r ref; do
+            name=${ref#refs/remotes/upstream/}
+            [ "$name" = main ] && continue
+            if ! git show-ref --verify --quiet "refs/remotes/destination/$name"; then
+              if ! git_auth push destination "$ref:refs/heads/$name"; then
+                echo "::warning::Could not create branch $name; its commits are retained in upstream-history."
+              fi
+            fi
+          done < <(git for-each-ref --format='%(refname)' refs/remotes/upstream)
+          if ! git_auth push destination --tags; then
+            echo "::warning::One or more upstream tags could not be copied."
+          fi
