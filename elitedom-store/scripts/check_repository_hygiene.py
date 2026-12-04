@@ -9,12 +9,14 @@ from pathlib import Path, PurePosixPath
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 
 ALLOWED_ROOT_DIRECTORIES = {
+    ".agents",
     ".github",
     "docs",
     "elitedom-store",
 }
 
 ALLOWED_ROOT_FILES = {
+    "AGENTS.md",
     ".editorconfig",
     ".gitattributes",
     ".gitignore",

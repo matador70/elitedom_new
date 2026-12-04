@@ -17,8 +17,11 @@ Quality gates:
 npm run check:design-system
 npm run lint
 npm run check:types
+npm run test:unit
 npm run build
 ```
+
+`npm run verify` runs the full local frontend quality checks. Unit tests use the existing Node 22 runtime and do not require additional packages. CI installs from the committed lockfile with `npm ci`.
 
 ## Source organization
 

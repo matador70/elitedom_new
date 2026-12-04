@@ -2,7 +2,7 @@
 # Elitedom Store — Developer Makefile
 # =============================================================================
 
-.PHONY: help dev stop build logs logs-api logs-odoo prod-config prod-up prod-down prod-logs prod-migrate prod-odoo-upgrade prod-odoo-smoke test test-unit test-api test-e2e lint lint-fix typecheck audit validate-odoo verify-repo migrate migrate-new migrate-down seed admin-bootstrap odoo-install-connector odoo-upgrade-connector odoo-smoke shell db-shell app-db-shell redis-cli clean
+.PHONY: help dev stop build logs logs-api logs-odoo prod-config prod-up prod-down prod-logs prod-migrate prod-odoo-upgrade prod-odoo-smoke test test-unit test-api test-e2e test-frontend verify-frontend lint lint-fix typecheck audit validate-odoo verify-repo migrate migrate-new migrate-down seed admin-bootstrap odoo-install-connector odoo-upgrade-connector odoo-smoke shell db-shell app-db-shell redis-cli clean
 
 DOCKER_COMPOSE ?= $(shell if docker compose version >/dev/null 2>&1; then printf '%s' 'docker compose'; elif docker-compose version >/dev/null 2>&1; then printf '%s' 'docker-compose'; else printf '%s' 'docker compose'; fi)
 COMPOSE_DEV = $(DOCKER_COMPOSE) --env-file ../.env -f docker-compose.yml -f docker-compose.dev.yml
@@ -90,9 +90,15 @@ test-unit: ## Run unit tests only
 	cd backend && pytest app/tests/unit -v
 
 test-api: ## Run API integration tests
-	cd backend && pytest app/tests/api -v
+	cd backend && pytest app/tests/integration -v
 
-test-e2e: ## Run checkout/payment/Odoo contract flow
+test-frontend: ## Run frontend unit tests
+	cd frontend && npm run test:unit
+
+verify-frontend: ## Run frontend structure, lint, types, unit tests, and build
+	cd frontend && npm run verify
+
+test-e2e: ## Run backend Odoo connector contract smoke (not browser E2E)
 	cd backend && pytest app/tests/integration/test_odoo_connector_contract.py -v
 
 validate-odoo: ## Statically validate the Odoo 17 addon
