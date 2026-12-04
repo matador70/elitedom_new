@@ -44,7 +44,7 @@ jobs:
           grep -F 'DEMO PREVIEW' dist/index.html
           printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
           touch dist/.nojekyll
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: elitedom-frontend-preview
           path: elitedom-store/frontend/dist
