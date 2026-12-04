@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ElitedomBrand } from "@/components/store/ElitedomBrand";
+import { FooterSocialLinks } from "@/components/store/FooterSocialLinks";
 import type { StoreLocale } from "@/components/store/StoreHeader";
 
 type StoreFooterProps = {
@@ -75,12 +76,7 @@ export function StoreFooter({ locale }: StoreFooterProps) {
             {copy.legal.map((item) => <span key={item}>{item}</span>)}
           </div>
         </div>
-        <div className="el-store-footer__social-text" aria-label={locale === "ar" ? "قنوات Elitedom" : "Elitedom channels"}>
-          <span>X</span>
-          <span>Instagram</span>
-          <span>Facebook</span>
-          <span>YouTube</span>
-        </div>
+        <FooterSocialLinks locale={locale} />
       </div>
     </footer>
   );
