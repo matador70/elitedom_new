@@ -16,6 +16,8 @@ def send_transactional_email(
     email: str, subject: str, body: str
 ) -> dict[str, str | int | None]:
     """Send one transactional email through the ZeptoMail REST API."""
+    if email.strip().lower().endswith(".elitedom.local"):
+        return {"status": "skipped", "provider": "zeptomail", "reason": "internal_email"}
     if not settings.zeptomail_enabled:
         logger.warning(
             "ZeptoMail task skipped because ZEPTOMAIL_ENABLED=false: subject=%s",

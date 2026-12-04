@@ -4,6 +4,8 @@ Shopping cart management, checkout orchestration, and order state machine.
 Per FR-CART-001 to FR-ORD-004.
 """
 
+import hashlib
+import json
 import logging
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -16,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import get_settings
 from app.integrations.paymob.client import (
     PaymobClient,
     ensure_paymob_is_configured,
@@ -29,6 +32,7 @@ from app.models import (
     SaleOrder,
     SaleOrderLine,
 )
+from app.modules.auth.models import AuthIdentity
 from app.modules.orders.pricing import calculate_quote, cart_pricing
 from app.modules.orders.schemas import (
     AddToCartRequest,
@@ -284,7 +288,37 @@ class OrderService:
             raise ResourceNotFoundError("Cart", self._cart_identifier(partner_id, session_id))
         products_by_id = await self._products_by_id(cart.items)
         subtotal, _, _ = cart_pricing(cart, products_by_id)
-        return calculate_quote(subtotal, governorate)
+        quote = calculate_quote(subtotal, governorate)
+        quote.cart_id = cart.id
+        return quote
+
+    async def _find_checkout_cart(
+        self, cart_id: int, partner_id: Optional[int], session_id: Optional[str],
+    ) -> Optional[Cart]:
+        """Lock the exact quoted cart, including a completed COD cart for replay."""
+        query = (
+            select(Cart)
+            .options(selectinload(Cart.items))
+            .execution_options(populate_existing=True)
+            .where(Cart.id == cart_id)
+            .with_for_update()
+        )
+        if partner_id is not None:
+            query = query.where(Cart.partner_id == partner_id, Cart.session_id.is_(None))
+        elif session_id:
+            query = query.where(Cart.session_id == session_id)
+        else:
+            return None
+        return (await self.db.execute(query)).scalar_one_or_none()
+
+    @staticmethod
+    def _checkout_fingerprint(request: CheckoutRequest) -> str:
+        # The caller's owner/session has already been checked independently.
+        payload = request.model_dump(mode="json", exclude={"session_id"})
+        if request.expected_total is not None:
+            payload["expected_total"] = format(request.expected_total, ".2f")
+        encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
 
     async def checkout(
         self,
@@ -303,6 +337,17 @@ class OrderService:
         )
 
         is_guest_checkout = partner_id is None
+        use_replay = request.payment_method == PaymentMethod.COD
+        if request.expected_total is None and get_settings().environment != "development":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="expected_total from the checkout quote is required.",
+            )
+        if use_replay and request.checkout_cart_id is None and get_settings().environment != "development":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="checkout_cart_id from the checkout quote is required for COD.",
+            )
         if is_guest_checkout:
             session_id = (session_id or "").strip()
             if not session_id:
@@ -311,13 +356,25 @@ class OrderService:
                     detail="A non-empty session_id is required for guest checkout.",
                 )
             self._require_guest_contact_details(request)
-            cart = await self._find_cart(session_id=session_id, lock=True)
-            cart_identifier: str | int = session_id
+        cart_identifier = self._cart_identifier(partner_id, session_id)
+        fingerprint = None
+        if use_replay and request.checkout_cart_id is not None:
+            fingerprint = self._checkout_fingerprint(request)
+            cart = await self._find_checkout_cart(request.checkout_cart_id, partner_id, session_id)
+            if cart is not None and not cart.is_active:
+                if cart.checkout_order_id is None:
+                    raise ResourceNotFoundError("Cart", cart_identifier)
+                if cart.checkout_request_hash != fingerprint:
+                    raise ResourceConflictError("This cart was already checked out with different details.")
+                order = await self._load_order(cart.checkout_order_id)
+                return CheckoutResponse(order=SaleOrderResponse.model_validate(order), replayed=True)
+            # A guest session must never operate on a cart assigned to an account.
+            if cart is not None and is_guest_checkout and cart.partner_id is not None:
+                raise ResourceNotFoundError("Cart", cart_identifier)
         else:
-            cart = await self._find_cart(partner_id=partner_id, lock=True)
-            cart_identifier = partner_id
+            cart = await self._find_cart(partner_id, session_id, lock=True)
 
-        if not cart or not cart.items:
+        if not cart or not cart.is_active or not cart.items:
             raise ResourceNotFoundError("Cart", cart_identifier)
 
         products_by_id = await self._products_by_id(cart.items)
@@ -477,6 +534,9 @@ class OrderService:
         if is_guest_checkout:
             cart.partner_id = order_partner_id
         cart.is_active = False
+        if fingerprint is not None:
+            cart.checkout_order_id = sale_order.id
+            cart.checkout_request_hash = fingerprint
         await self.db.flush()
 
         completed_order = await self._load_order(sale_order.id)
@@ -561,31 +621,31 @@ class OrderService:
 
     @staticmethod
     def _require_guest_contact_details(request: CheckoutRequest) -> None:
-        if not all(
-            (
-                request.customer_name,
-                request.customer_email,
-                request.customer_mobile,
-            )
-        ):
+        if not request.customer_name or not request.customer_mobile:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=(
-                    "customer_name, customer_email, and customer_mobile are required "
-                    "for guest checkout."
-                ),
+                detail="customer_name and customer_mobile are required for guest checkout.",
+            )
+        if request.payment_method != PaymentMethod.COD and not request.customer_email:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="customer_email is required for electronic payment.",
             )
 
     async def _get_or_create_guest_partner(self, request: CheckoutRequest) -> Partner:
         """Resolve a guest purchaser to one unique, non-authenticated partner record."""
         self._require_guest_contact_details(request)
-        email = str(request.customer_email).lower()
+        # The existing Partner table requires a unique email. A phone-only
+        # COD order gets an isolated non-deliverable identifier, never an
+        # existing account selected by an unverified phone number.
+        email = (
+            str(request.customer_email).lower()
+            if request.customer_email is not None
+            else f"{uuid4().hex}@guest.elitedom.local"
+        )
         partner = await self._find_partner_by_email(email)
         if partner is not None:
-            if partner.password_hash or partner.email_verified:
-                raise ResourceConflictError(
-                    "This email belongs to an existing account. Sign in to place this order."
-                )
+            await self._assert_guest_partner_unclaimed(partner)
             return partner
 
         partner = Partner(
@@ -608,8 +668,18 @@ class OrderService:
             partner = await self._find_partner_by_email(email)
             if partner is None:
                 raise
+            await self._assert_guest_partner_unclaimed(partner)
 
         return partner
+
+    async def _assert_guest_partner_unclaimed(self, partner: Partner) -> None:
+        identity = await self.db.scalar(
+            select(AuthIdentity.id).where(AuthIdentity.partner_id == partner.id).limit(1)
+        )
+        if partner.password_hash or partner.email_verified or identity is not None:
+            raise ResourceConflictError(
+                "This email belongs to an existing account. Sign in to place this order."
+            )
 
     async def _find_partner_by_email(self, email: str) -> Optional[Partner]:
         result = await self.db.execute(

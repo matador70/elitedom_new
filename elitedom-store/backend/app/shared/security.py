@@ -10,9 +10,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Optional
 
 import bcrypt
+import jwt
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -72,11 +72,12 @@ def decode_token(token: str) -> dict:
             token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
+            options={"require": ["exp", "sub"]},
         )
         return payload
-    except JWTError as error:
-        if "expired" in str(error).lower():
-            raise TokenExpiredError() from None
+    except jwt.ExpiredSignatureError:
+        raise TokenExpiredError() from None
+    except jwt.InvalidTokenError:
         raise InvalidCredentialsError() from None
 
 

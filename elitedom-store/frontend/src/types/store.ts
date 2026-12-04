@@ -67,6 +67,7 @@ export type CheckoutDetails = {
   notes?: string;
   useLoyaltyPoints: boolean;
   expectedTotal?: string;
+  checkoutCartId?: number;
 };
 
 export type CheckoutResult = {

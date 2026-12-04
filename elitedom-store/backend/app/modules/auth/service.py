@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
-from jose import jwk, jwt
+import jwt
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -453,7 +453,11 @@ class AuthService:
         matches = list(
             (
                 await self.db.scalars(
-                    select(Partner).where(Partner.phone.in_([mobile, local_mobile]))
+                    select(Partner).where(
+                        Partner.phone.in_([mobile, local_mobile]),
+                        # Anonymous COD contact records are not authenticated identities.
+                        ~Partner.email.like("%@guest.elitedom.local"),
+                    )
                 )
             ).all()
         )
@@ -622,22 +626,24 @@ class AuthService:
             raise InvalidCredentialsError() from None
 
         kid = header.get("kid")
-        algorithm = header.get("alg", "RS256")
+        if not isinstance(kid, str) or not kid or header.get("alg") != "RS256":
+            raise InvalidCredentialsError()
         key_data = next(
             (key for key in jwks.get("keys", []) if key.get("kid") == kid),
             None,
         )
-        if not key_data:
+        if not key_data or key_data.get("kty") != "RSA":
             raise InvalidCredentialsError()
 
         try:
-            public_key = jwk.construct(key_data, algorithm=algorithm)
+            public_key = jwt.PyJWK.from_dict(key_data, algorithm="RS256").key
             payload = jwt.decode(
                 id_token,
-                public_key.to_pem().decode("utf-8"),
-                algorithms=[algorithm],
+                public_key,
+                algorithms=["RS256"],
                 issuer="https://appleid.apple.com",
                 audience=settings.apple_oauth_client_id,
+                options={"require": ["exp", "sub", "iss", "aud"]},
             )
         except Exception:
             raise InvalidCredentialsError() from None

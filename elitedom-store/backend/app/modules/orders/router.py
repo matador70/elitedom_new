@@ -235,6 +235,11 @@ async def checkout(
         partner_id=partner_id,
         session_id=guest_session_id,
     )
+    if response.replayed:
+        # The original transaction committed reservation and fulfillment state.
+        # A retry must not reserve stock or transition a cancelled/shipped order.
+        await _commit_order_transition(db)
+        return response
     await InventoryReservationService(db).adopt_checkout_reservations(response.order.id)
     lifecycle_service = FulfillmentLifecycleService(db)
     await lifecycle_service.get(response.order.id)
