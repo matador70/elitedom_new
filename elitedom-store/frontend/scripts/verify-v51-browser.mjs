@@ -266,6 +266,10 @@ try {
       .querySelector("[data-testid=product-card]")
       ?.textContent?.includes("Redragon"),
   );
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.getByRole("button", { name: "Apply filters", exact: true }).click();
+  await page.getByTestId("product-card").first().waitFor();
+  assert.match(await page.getByTestId("product-card").first().textContent(), /Redragon/);
   await page.goto(base + "#/catalog?q=no-such-product-qa");
   await page
     .getByRole("heading", { name: "No hardware matches yet" })

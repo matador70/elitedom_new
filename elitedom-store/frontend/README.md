@@ -72,7 +72,7 @@ Use a browser-reachable **HTTPS** API URL in production, not the internal Docker
 
 ## V5.1 Glass review
 
-The approved storefront replaces home, catalog, product, cart, checkout and confirmation. Existing account/admin routes and the monorepo remain. See [implementation evidence](../../docs/engineering/V51_IMPLEMENTATION.md).
+The approved storefront replaces home, catalog, product, cart, checkout and confirmation. Existing account/admin routes and the monorepo remain. Use the browser verification command below to generate implementation evidence for the current revision.
 
 For an isolated local design demo (no API, credentials, orders or payments):
 

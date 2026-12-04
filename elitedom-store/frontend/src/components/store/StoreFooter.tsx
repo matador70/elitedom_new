@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { ElitedomBrand } from "@/components/store/ElitedomBrand";
 import { StoreIcon } from "@/components/store/StoreIcon";
+import { FooterSocialLinks } from "@/components/store/FooterSocialLinks";
 import type { StoreLocale } from "@/components/store/StoreHeader";
 import { clientEnv } from "@/lib/env";
 export function StoreFooter({ locale }: { locale: StoreLocale }) {
@@ -44,6 +45,7 @@ export function StoreFooter({ locale }: { locale: StoreLocale }) {
           </div>
         </nav>
       ) : null}
+      {!compact ? <FooterSocialLinks locale={locale} /> : null}
       <div className="el-glass-footer__bottom">
         <p>© 2026 ELITEDOM · {ar ? "مصر" : "Egypt"} · EGP</p>
         {clientEnv.staticPreview ? (

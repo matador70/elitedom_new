@@ -5,13 +5,17 @@ on:
     paths:
       - 'elitedom-store/frontend/**'
       - '.github/workflows/pages-preview.yml'
+  pull_request:
+    paths:
+      - 'elitedom-store/frontend/**'
+      - '.github/workflows/pages-preview.yml'
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages-preview
+  group: pages-preview-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -45,15 +49,30 @@ jobs:
           test "$(find dist-preview/assets -name 'product-*.webp' -type f | wc -l)" -ge 8
           printf 'User-agent: *\nDisallow: /\n' > dist-preview/robots.txt
           touch dist-preview/.nojekyll
+      - name: Install Chromium for browser checks
+        run: npx playwright install --with-deps chromium
+      - name: Verify V5.1 browser journeys
+        run: |
+          npm exec -- vite preview --outDir=dist-preview --base="$PAGES_BASE" --host 127.0.0.1 --port 3103 --strictPort &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS "http://127.0.0.1:3103$PAGES_BASE" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "http://127.0.0.1:3103$PAGES_BASE" >/dev/null
+          npm run test:browser
       - uses: actions/upload-artifact@v4
         with:
           name: elitedom-frontend-preview
           path: elitedom-store/frontend/dist-preview
           retention-days: 7
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: elitedom-store/frontend/dist-preview
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:

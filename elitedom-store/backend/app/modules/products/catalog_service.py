@@ -6,9 +6,10 @@ import re
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import Any, Literal
 
 from pydantic import TypeAdapter
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -58,6 +59,11 @@ class CatalogContentService:
         query: str | None = None,
         category_slug: str | None = None,
         featured: bool | None = None,
+        brand: str | None = None,
+        min_price: Decimal | None = None,
+        max_price: Decimal | None = None,
+        availability: Literal["in_stock", "on_request"] | None = None,
+        sort: Literal["featured", "price-asc", "price-desc"] = "featured",
         page: int = 1,
         limit: int = 20,
     ) -> CatalogProductListResponse:
@@ -95,6 +101,30 @@ class CatalogContentService:
                 )
             )
 
+        if brand and brand.strip():
+            filters.append(func.lower(ProductTemplate.brand) == brand.strip().lower())
+        if min_price is not None:
+            filters.append(ProductTemplate.list_price >= min_price)
+        if max_price is not None:
+            filters.append(ProductTemplate.list_price <= max_price)
+        if availability == "in_stock":
+            filters.append(ProductTemplate.stock_qty > 0)
+        elif availability == "on_request":
+            filters.extend([
+                ProductTemplate.stock_qty <= 0,
+                ProductTemplate.is_dropship_enabled.is_(True),
+            ])
+
+        order_by: tuple[ColumnElement[Any], ...] = (
+            func.coalesce(ProductCatalogContent.is_featured, False).desc(),
+            ProductTemplate.updated_at.desc(),
+            ProductTemplate.id.desc(),
+        )
+        if sort == "price-asc":
+            order_by = (ProductTemplate.list_price.asc(), ProductTemplate.updated_at.desc(), ProductTemplate.id.desc())
+        elif sort == "price-desc":
+            order_by = (ProductTemplate.list_price.desc(), ProductTemplate.updated_at.desc(), ProductTemplate.id.desc())
+
         count_query = (
             select(func.count())
             .select_from(ProductTemplate)
@@ -109,11 +139,7 @@ class CatalogContentService:
             .outerjoin(ProductCategory, ProductTemplate.category_id == ProductCategory.id)
             .options(selectinload(ProductTemplate.images), selectinload(ProductTemplate.category))
             .where(*filters)
-            .order_by(
-                ProductCatalogContent.is_featured.desc(),
-                ProductTemplate.updated_at.desc(),
-                ProductTemplate.id.desc(),
-            )
+            .order_by(*order_by)
             .offset((page - 1) * limit)
             .limit(limit)
         )

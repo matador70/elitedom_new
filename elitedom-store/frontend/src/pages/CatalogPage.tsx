@@ -7,6 +7,7 @@ import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
 import { useStoreCategories } from "@/hooks/useStoreCategories";
+import { clientEnv } from "@/lib/env";
 import {
   fetchRichCatalogPage,
   type CatalogPageResult,
@@ -22,23 +23,26 @@ export function CatalogPage() {
     requestKey?: string;
   }>({ status: "loading" });
   const [retry, setRetry] = useState(0);
-  const [filtersOpen, setFiltersOpen] = useState(params.get("filters") === "1");
+  const [filterError, setFilterError] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const drawerOpen = filtersOpen || params.get("filters") === "1";
   const trigger = useRef<HTMLButtonElement>(null);
   const ar = locale === "ar";
   const query = params.get("q") ?? "";
   const category = params.get("category") ?? "";
-  const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
+  const rawPage = Number(params.get("page"));
+  const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
   const sort =
-    params.get("sort") === "price-asc"
+    clientEnv.staticPreview ? "featured" : params.get("sort") === "price-asc"
       ? "price-asc"
       : params.get("sort") === "price-desc"
         ? "price-desc"
         : "featured";
   const brand = params.get("brand") ?? "";
   const availability =
-    params.get("availability") === "in_stock"
+    !clientEnv.staticPreview && params.get("availability") === "in_stock"
       ? "in_stock"
-      : params.get("availability") === "on_request"
+      : !clientEnv.staticPreview && params.get("availability") === "on_request"
         ? "on_request"
         : undefined;
   const numberParam = (key: string) => {
@@ -50,8 +54,8 @@ export function CatalogPage() {
       ? Number(value)
       : undefined;
   };
-  const minPrice = numberParam("min");
-  const maxPrice = numberParam("max");
+  const minPrice = clientEnv.staticPreview ? undefined : numberParam("min");
+  const maxPrice = clientEnv.staticPreview ? undefined : numberParam("max");
   const requestKey = JSON.stringify([
     locale,
     query,
@@ -104,16 +108,30 @@ export function CatalogPage() {
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.delete("page");
-    setState({ status: "loading" });
     setParams(next);
   }
+  function closeFilters() {
+    setFilterError(false);
+    setFiltersOpen(false);
+    if (params.has("filters")) {
+      const next = new URLSearchParams(params);
+      next.delete("filters");
+      setParams(next, { replace: true });
+    }
+  }
   function resetFilters() {
-    setState({ status: "loading" });
     setParams(query ? { q: query } : {});
   }
   function filter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    const min = String(values.get("min") ?? "");
+    const max = String(values.get("max") ?? "");
+    if (min && max && Number(min) > Number(max)) {
+      setFilterError(true);
+      return;
+    }
+    setFilterError(false);
     const next = new URLSearchParams(params);
     for (const key of ["category", "brand", "min", "max", "availability"]) {
       const value = String(values.get(key) ?? "").trim();
@@ -121,7 +139,7 @@ export function CatalogPage() {
       else next.delete(key);
     }
     next.delete("page");
-    setState({ status: "loading" });
+    next.delete("filters");
     setParams(next);
     setFiltersOpen(false);
   }
@@ -133,7 +151,7 @@ export function CatalogPage() {
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const visibleProducts = currentState.result?.products ?? [];
   const filters = (
-    <form className="el-glass-filters" onSubmit={filter}>
+    <form className="el-glass-filters" key={requestKey} onSubmit={filter}>
       <label>
         {ar ? "القسم" : "Category"}
         <select name="category" defaultValue={category}>
@@ -149,6 +167,9 @@ export function CatalogPage() {
         {ar ? "الماركة" : "Brand"}
         <input name="brand" defaultValue={brand} />
       </label>
+      {clientEnv.staticPreview ? (
+        <p>{ar ? "السعر والتوفر غير مؤكدين في المعاينة." : "Price and availability are not confirmed in this preview."}</p>
+      ) : (<>
       <label>
         {ar ? "أقل سعر بالجنيه" : "Minimum price (EGP)"}
         <input
@@ -164,7 +185,7 @@ export function CatalogPage() {
         <input
           name="max"
           type="number"
-          min={minPrice ?? 0}
+          min="0"
           step="0.01"
           defaultValue={maxPrice}
         />
@@ -177,11 +198,14 @@ export function CatalogPage() {
           <option value="on_request">{ar ? "حسب الطلب" : "On request"}</option>
         </select>
       </label>
+      </>)}
+      {filterError ? <p role="alert">{ar ? "أقل سعر يجب ألا يتجاوز أعلى سعر." : "Minimum price must not exceed maximum price."}</p> : null}
       <button type="submit">{ar ? "تطبيق" : "Apply filters"}</button>
       <button
         type="button"
         onClick={() => {
           resetFilters();
+          setFilterError(false);
           setFiltersOpen(false);
         }}
       >
@@ -212,6 +236,8 @@ export function CatalogPage() {
             <button
               ref={trigger}
               className="el-glass-control"
+              aria-expanded={drawerOpen}
+              aria-controls={drawerOpen ? "catalog-filters" : undefined}
               onClick={() => setFiltersOpen(true)}
               type="button"
             >
@@ -228,10 +254,10 @@ export function CatalogPage() {
                 onChange={(event) => update("sort", event.target.value)}
               >
                 <option value="featured">{ar ? "مختارة" : "Featured"}</option>
-                <option value="price-asc">
+                <option value="price-asc" disabled={clientEnv.staticPreview}>
                   {ar ? "السعر من الأقل" : "Price: low to high"}
                 </option>
-                <option value="price-desc">
+                <option value="price-desc" disabled={clientEnv.staticPreview}>
                   {ar ? "السعر من الأعلى" : "Price: high to low"}
                 </option>
               </select>
@@ -311,16 +337,16 @@ export function CatalogPage() {
         </main>
         <StoreFooter locale={locale} />
       </div>
-      {filtersOpen ? (
+      {drawerOpen ? (
         <GlassDrawer
           id="catalog-filters"
           label={ar ? "الفلاتر" : "Filters"}
-          onClose={() => setFiltersOpen(false)}
+          onClose={closeFilters}
           returnFocus={trigger}
         >
           <button
             className="el-glass-close"
-            onClick={() => setFiltersOpen(false)}
+            onClick={closeFilters}
             type="button"
           >
             {ar ? "إغلاق الفلاتر" : "Close filters"} ×

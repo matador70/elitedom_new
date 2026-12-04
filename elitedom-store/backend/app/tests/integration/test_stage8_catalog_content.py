@@ -445,3 +445,33 @@ async def test_media_upload_records_verified_metadata_and_rejects_duplicate(clie
         headers=headers,
     )
     assert deleted.status_code == 204
+
+
+async def test_catalog_filters_and_sort_before_pagination(client, db_session):
+    category = await _category(db_session, slug="filter-regression")
+    cheap = await _product(db_session, category=category, sku="FILTER-CHEAP", active=True)
+    expensive = await _product(db_session, category=category, sku="FILTER-EXPENSIVE", active=True)
+    other = await _product(db_session, category=category, sku="FILTER-OTHER", active=True)
+    cheap.brand, cheap.list_price = "Acme", Decimal("100")
+    expensive.brand, expensive.list_price = "Acme", Decimal("200")
+    expensive.stock_qty, expensive.is_dropship_enabled = 0, True
+    other.brand, other.list_price = "Other", Decimal("50")
+    await db_session.flush()
+    url = "/api/v1/catalog/products"
+    common = {"category": category.slug, "brand": "ACME"}
+    response = await client.get(url, params={**common, "sort": "price-desc", "limit": 1})
+    assert response.status_code == 200
+    assert response.json()["total_count"] == 2
+    assert response.json()["products"][0]["id"] == expensive.id
+    response = await client.get(url, params={**common, "sort": "price-asc", "limit": 1})
+    assert response.status_code == 200
+    assert response.json()["products"][0]["id"] == cheap.id
+    for filters, expected in [({"availability": "in_stock"}, cheap.id),
+                              ({"availability": "on_request"}, expensive.id),
+                              ({"min_price": 150, "max_price": 250}, expensive.id)]:
+        response = await client.get(url, params={**common, **filters})
+        assert response.status_code == 200
+        assert response.json()["total_count"] == 1
+        assert response.json()["products"][0]["id"] == expected
+    response = await client.get(url, params={**common, "min_price": 250, "max_price": 150})
+    assert response.status_code == 422
