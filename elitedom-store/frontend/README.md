@@ -24,6 +24,7 @@ npm run build
 
 ```text
 src/
+├── routes/       Storefront, authentication, account, B2B and admin route definitions
 ├── pages/        Route-level React screens
 ├── components/   Reusable storefront/admin UI
 ├── lib/          Typed API/auth/catalog/session/preferences helpers
@@ -31,7 +32,7 @@ src/
 └── types/        Shared TypeScript/API types
 ```
 
-`src/router.tsx` owns browser routing. `src/main.tsx` is the only DOM bootstrap entry point.
+`src/router.tsx` composes the ordered route groups from `src/routes/` and owns browser routing. Keep page and API paths stable; route groups contain only registration, not business logic. `src/main.tsx` is the only DOM bootstrap entry point.
 
 ## Product guarantees
 

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readRouteSource } from "./read-route-source.mjs";
 
 const frontendRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
@@ -20,7 +21,7 @@ function requireIncludes(source, signatures, label) {
   }
 }
 
-const router = read("src/router.tsx");
+const router = readRouteSource(read);
 const checkoutPage = read("src/pages/CheckoutPage.tsx");
 const checkoutApi = read("src/lib/checkout-api.ts");
 const accountOrdersPage = read("src/pages/AccountOrdersPage.tsx");

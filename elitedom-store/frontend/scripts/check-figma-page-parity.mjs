@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readRouteSource } from "./read-route-source.mjs";
 
 const frontendRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const failures = [];
@@ -66,7 +67,7 @@ const adminConsole = source("src/pages/admin/AdminConsolePage.tsx");
 if (!account.includes("LoyaltySection") || !adminConsole.includes("CustomersSection")) failures.push("P19 customer and account-loyalty surfaces must both remain implemented.");
 if (!adminConsole.includes("AuditSection") || !source("src/pages/admin/AdminPlatformPage.tsx").includes("IntegrationsSurface")) failures.push("P19 integrations plus immutable audit visibility must remain implemented.");
 
-const router = source("src/router.tsx");
+const router = readRouteSource(source);
 const routeContracts = [
   ["/", "HomePage"], ["/catalog", "CatalogPage"], ["/products/:productId", "ProductDetailPage"], ["/cart", "CartPage"], ["/checkout", "CheckoutRoute"],
   ["/auth", "AuthPage"], ["/auth/create", "AuthPage"], ["/auth/otp", "AuthPage"], ["/auth/forgot", "AuthPage"], ["/auth/reset", "AuthPage"], ["/auth/recovery-sent", "RecoverySentPage"],
