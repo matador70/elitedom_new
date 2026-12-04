@@ -13,6 +13,7 @@ import { getGuestCartSessionId } from "@/lib/guest-cart";
 import { purchasableQuantityLimit } from "@/lib/commerce-rules";
 import { changePreviewCart, readPreviewCart } from "@/lib/preview-cart";
 import { clientEnv } from "@/lib/env";
+import { PREVIEW_PRODUCTS } from "@/lib/preview-catalog";
 import type { Product } from "@/types/store";
 export function ProductDetailPage() {
   const { productId = "" } = useParams();
@@ -50,8 +51,9 @@ export function ProductDetailPage() {
       active = false;
     };
   }, [productId, locale, retry, requestKey]);
-  const currentState = state.requestKey === requestKey ? state : { status: "loading" };
-  const product = state.requestKey === requestKey ? state.product : undefined;
+  const previewProduct = clientEnv.staticPreview ? PREVIEW_PRODUCTS.find(item => item.id === productId) : undefined;
+  const currentState = clientEnv.staticPreview ? { status: previewProduct ? "ready" : "missing" } : state.requestKey === requestKey ? state : { status: "loading" };
+  const product = clientEnv.staticPreview ? previewProduct : state.requestKey === requestKey ? state.product : undefined;
   const demo = Boolean(clientEnv.staticPreview && product?.previewOnly);
   useStoreSeo(`/products/${encodeURIComponent(productId)}`, product?.name || (ar ? "المنتج" : "Product"), product?.description);
   const canPurchase = Boolean(

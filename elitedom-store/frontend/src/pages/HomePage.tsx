@@ -8,17 +8,20 @@ import { StoreIcon } from "@/components/store/StoreIcon";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
 import { useStoreCategories } from "@/hooks/useStoreCategories";
 import { fetchRichCatalog } from "@/lib/catalog-api";
+import { clientEnv } from "@/lib/env";
+import { PREVIEW_PRODUCTS } from "@/lib/preview-catalog";
 import type { Product } from "@/types/store";
 import "@/styles/storefront.css";
 export function HomePage() {
   const [locale, setLocale] = useStoreLocale();
   const categories = useStoreCategories(locale);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [status, setStatus] = useState("loading");
+  const [products, setProducts] = useState<Product[]>(() => clientEnv.staticPreview ? PREVIEW_PRODUCTS.slice(0, 8) : []);
+  const [status, setStatus] = useState(clientEnv.staticPreview ? "ready" : "loading");
   const [retry, setRetry] = useState(0);
   const ar = locale === "ar";
   useStoreSeo("/", ar ? "كل احتياجاتك التقنية" : "Everyday technology");
   useEffect(() => {
+    if (clientEnv.staticPreview) return;
     let active = true;
     fetchRichCatalog({ locale, limit: 8 })
       .then((items) => {

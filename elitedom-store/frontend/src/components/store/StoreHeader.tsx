@@ -8,6 +8,7 @@ import { useStoreCategories } from "@/hooks/useStoreCategories";
 import { restoreSession } from "@/lib/auth-session";
 import { loadGuestCart } from "@/lib/cart-data";
 import { clientEnv } from "@/lib/env";
+import { readPreviewCart } from "@/lib/preview-cart";
 export type StoreLocale = "en" | "ar";
 export function StoreHeader({
   locale,
@@ -19,7 +20,7 @@ export function StoreHeader({
   const location = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(() => clientEnv.staticPreview ? readPreviewCart().reduce((total, item) => total + item.quantity, 0) : 0);
   const menuButton = useRef<HTMLButtonElement>(null);
   const categories = useStoreCategories(locale);
   const ar = locale === "ar";

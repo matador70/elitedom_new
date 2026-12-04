@@ -15,7 +15,7 @@ import {
 import { purchasableQuantityLimit } from "@/lib/commerce-rules";
 import { ProductMedia } from "@/components/store/ProductMedia";
 import { clientEnv } from "@/lib/env";
-import { changePreviewCart } from "@/lib/preview-cart";
+import { changePreviewCart, readPreviewCart } from "@/lib/preview-cart";
 
 const copy = {
   en: {
@@ -80,8 +80,8 @@ function formatEgp(value: number, locale: "en" | "ar") {
 export function CartPage() {
   const [locale, setLocale] = useStoreLocale();
   const navigate = useNavigate();
-  const [snapshot, setSnapshot] = useState<GuestCartSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [snapshot, setSnapshot] = useState<GuestCartSnapshot | null>(() => clientEnv.staticPreview ? { items: readPreviewCart() } : null);
+  const [loading, setLoading] = useState(!clientEnv.staticPreview);
   const [error, setError] = useState(false);
   const [pendingItemId, setPendingItemId] = useState<number | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);

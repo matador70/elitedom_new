@@ -167,7 +167,7 @@ function resolveCategoryImage(url?: string | null): string {
   return CATEGORY_PLACEHOLDER;
 }
 
-export async function fetchRichCatalogPage(input: {
+export type CatalogPageInput = {
   locale: CatalogLocale;
   query?: string;
   category?: string;
@@ -179,7 +179,39 @@ export async function fetchRichCatalogPage(input: {
   sort?: "featured" | "price-asc" | "price-desc";
   page?: number;
   limit?: number;
-}): Promise<CatalogPageResult> {
+};
+
+export function filterLocalCatalog(input: CatalogPageInput, products = PREVIEW_PRODUCTS): CatalogPageResult {
+  const page = Math.max(1, input.page ?? 1);
+  const limit = Math.max(1, Math.min(100, input.limit ?? 20));
+  const normalizedQuery = input.query?.trim().toLowerCase();
+  const filtered = products.filter((product) =>
+    (!input.brand || product.brand.toLowerCase() === input.brand.toLowerCase()) &&
+    (input.minPrice === undefined || (!product.previewOnly && product.priceEgp >= input.minPrice)) &&
+    (input.maxPrice === undefined || (!product.previewOnly && product.priceEgp <= input.maxPrice)) &&
+    (!input.availability || (!product.previewOnly && (input.availability === "in_stock" ? product.stockQty > 0 : product.stockQty <= 0 && product.dropshipEnabled))) &&
+    (!input.category || product.category === input.category) &&
+    (input.featured === undefined || product.featured === input.featured) &&
+    (!normalizedQuery ||
+      [product.name, product.brand, product.sku, product.categoryName]
+        .concat(product.specs.flatMap((specification) => [specification.label, specification.value]))
+        .join(" ")
+        .toLowerCase()
+        .includes(normalizedQuery)),
+  );
+  if (input.sort === "price-asc") filtered.sort((a, b) => a.priceEgp - b.priceEgp);
+  if (input.sort === "price-desc") filtered.sort((a, b) => b.priceEgp - a.priceEgp);
+  const start = (page - 1) * limit;
+  return {
+    products: filtered.slice(start, start + limit),
+    totalCount: filtered.length,
+    page,
+    limit,
+  };
+}
+
+export async function fetchRichCatalogPage(input: CatalogPageInput): Promise<CatalogPageResult> {
+  if (clientEnv.staticPreview) return filterLocalCatalog(input);
   const page = Math.max(1, input.page ?? 1);
   const limit = Math.max(1, Math.min(100, input.limit ?? 20));
   const parameters = new URLSearchParams({
@@ -205,30 +237,7 @@ export async function fetchRichCatalogPage(input: {
     };
   } catch (error) {
     if (!DEMO_FALLBACK || (error instanceof CatalogApiError && error.status !== 0)) throw error;
-    const normalizedQuery = input.query?.trim().toLowerCase();
-    const filtered = (clientEnv.staticPreview ? PREVIEW_PRODUCTS : CATALOG).filter((product) =>
-      (!input.brand || product.brand.toLowerCase() === input.brand.toLowerCase()) &&
-      (input.minPrice === undefined || (!product.previewOnly && product.priceEgp >= input.minPrice)) &&
-      (input.maxPrice === undefined || (!product.previewOnly && product.priceEgp <= input.maxPrice)) &&
-      (!input.availability || (!product.previewOnly && (input.availability === "in_stock" ? product.stockQty > 0 : product.stockQty <= 0 && product.dropshipEnabled))) &&
-      (!input.category || product.category === input.category) &&
-      (input.featured === undefined || product.featured === input.featured) &&
-      (!normalizedQuery ||
-        [product.name, product.brand, product.sku, product.categoryName]
-          .concat(product.specs.flatMap((specification) => [specification.label, specification.value]))
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedQuery)),
-    );
-    if (input.sort === "price-asc") filtered.sort((a, b) => a.priceEgp - b.priceEgp);
-    if (input.sort === "price-desc") filtered.sort((a, b) => b.priceEgp - a.priceEgp);
-    const start = (page - 1) * limit;
-    return {
-      products: filtered.slice(start, start + limit),
-      totalCount: filtered.length,
-      page,
-      limit,
-    };
+    return filterLocalCatalog(input, CATALOG);
   }
 }
 

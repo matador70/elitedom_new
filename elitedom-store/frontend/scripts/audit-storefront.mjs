@@ -26,12 +26,15 @@ try {
     await context.addInitScript(({ locale, theme }) => {
       localStorage.setItem("elitedom-locale", locale);
       localStorage.setItem("elitedom-theme", theme);
-      window.__quality = { lcp: null, cls: 0 };
+      window.__quality = { lcp: null, cls: 0, shifts: [] };
       new PerformanceObserver((list) => {
         for (const item of list.getEntries()) window.__quality.lcp = item.startTime;
       }).observe({ type: "largest-contentful-paint", buffered: true });
       new PerformanceObserver((list) => {
-        for (const item of list.getEntries()) if (!item.hadRecentInput) window.__quality.cls += item.value;
+        for (const item of list.getEntries()) if (!item.hadRecentInput) {
+          window.__quality.cls += item.value;
+          window.__quality.shifts.push({ value: item.value, time: item.startTime, sources: item.sources.map(source => ({ tag: source.node?.nodeName, className: source.node?.className?.toString().slice(0, 160) })) });
+        }
       }).observe({ type: "layout-shift", buffered: true });
     }, { locale, theme });
     for (const route of ["", "catalog", "products/preview-0", "cart", "checkout", "information/privacy"]) {
