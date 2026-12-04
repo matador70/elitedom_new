@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
-def _disabled_result(operation: str) -> dict[str, str]:
+def _disabled_result(operation: str) -> dict[str, str | int]:
     logger.warning("SendGrid task skipped because SENDGRID_ENABLED=false: %s", operation)
     return {
         "status": "skipped",

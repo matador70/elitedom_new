@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from datetime import UTC, datetime
 from decimal import Decimal
 
+from pydantic import TypeAdapter
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -35,6 +36,7 @@ from app.modules.products.catalog_schemas import (
     ProductAttributeReplaceRequest,
     ProductCatalogContentAdminResponse,
     ProductCatalogContentUpdateRequest,
+    PublicationStatus,
 )
 from app.shared.events import ProductUpdated
 from app.shared.exceptions import ResourceConflictError, ResourceNotFoundError
@@ -725,7 +727,9 @@ class CatalogContentService:
             seo_title_ar=content.seo_title_ar,
             seo_description=content.seo_description,
             seo_description_ar=content.seo_description_ar,
-            publication_status=content.publication_status,
+            publication_status=TypeAdapter[PublicationStatus](PublicationStatus).validate_python(
+                content.publication_status
+            ),
             is_featured=content.is_featured,
             published_at=content.published_at,
         )

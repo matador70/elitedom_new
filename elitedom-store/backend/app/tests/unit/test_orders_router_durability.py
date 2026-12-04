@@ -1,16 +1,17 @@
 """Regression coverage for order/cart mutations that are followed by immediate reads."""
 
-from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.orders import router as orders_router
+from app.modules.orders.schemas import AddToCartRequest
 
 
 @pytest.mark.asyncio
 async def test_commit_order_transition_commits_the_request_session() -> None:
-    db = SimpleNamespace(commit=AsyncMock())
+    db = AsyncMock(spec=AsyncSession)
 
     await orders_router._commit_order_transition(db)
 
@@ -45,9 +46,9 @@ async def test_add_to_cart_commits_before_returning(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(orders_router, "_commit_order_transition", fake_commit)
 
     result = await orders_router.add_to_cart(
-        request=SimpleNamespace(product_id=12, quantity=1),
+        request=AddToCartRequest(product_id=12, quantity=1),
         session_id=None,
-        db=object(),
+        db=Mock(spec=AsyncSession),
         current_user={"user_id": 7},
     )
 

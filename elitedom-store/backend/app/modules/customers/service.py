@@ -269,4 +269,4 @@ class CustomerService:
         )
         if excluded_id is not None:
             statement = statement.where(CustomerAddress.id != excluded_id)
-        return await self.db.scalar(statement)
+        return (await self.db.execute(statement)).scalar_one_or_none()

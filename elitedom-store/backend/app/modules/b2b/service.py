@@ -6,7 +6,7 @@ import hashlib
 from copy import deepcopy
 from datetime import UTC, date, datetime
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from typing import Any
+from typing import Any, NoReturn
 from uuid import uuid4
 
 from fastapi import HTTPException, status
@@ -441,7 +441,7 @@ class B2BService:
                 ),
             )
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
 
     # ── JSON payload management ────────────────────────────────────────────
 
@@ -499,7 +499,7 @@ class B2BService:
     def _payload_positive_int(value: Any, field: str) -> int:
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:
             raise ResourceConflictError(f"RFQ contains an invalid {field}.")
-        return value
+        return int(value)
 
     def _payload_money(self, value: Any, field: str) -> Decimal:
         if value is None:
@@ -642,9 +642,10 @@ class B2BService:
         if isinstance(issued_by, bool) or not isinstance(issued_by, int):
             issued_by = None
 
+        currency = quote.get("currency")
         return QuoteDetailsResponse(
             terms=quote.get("terms") if isinstance(quote.get("terms"), str) else None,
-            currency=quote.get("currency") if isinstance(quote.get("currency"), str) else "EGP",
+            currency=currency if isinstance(currency, str) else "EGP",
             issued_at=issued_at,
             issued_by=issued_by,
         )
@@ -753,6 +754,8 @@ class B2BService:
     @staticmethod
     def _current_user_id(current_user: dict[str, Any]) -> int:
         user_id = current_user.get("user_id")
+        if user_id is None or isinstance(user_id, bool):
+            raise InsufficientPermissionsError()
         try:
             parsed = int(user_id)
         except (TypeError, ValueError) as exc:
@@ -772,5 +775,5 @@ class B2BService:
         return normalized_header or body_key
 
     @staticmethod
-    def _unprocessable(detail: str) -> None:
+    def _unprocessable(detail: str) -> NoReturn:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=detail)

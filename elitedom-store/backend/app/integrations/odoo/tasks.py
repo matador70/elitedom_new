@@ -12,7 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, time
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, NoReturn
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
@@ -57,7 +57,7 @@ def _skipped(task_name: str) -> dict[str, str]:
     return {"status": "skipped", "reason": "odoo_not_configured", "task": task_name}
 
 
-def _retry(task: Any, task_name: str, error: Exception) -> Any:
+def _retry(task: Any, task_name: str, error: Exception) -> NoReturn:
     """Retry integration failures with the documented 5s/15s/45s cadence."""
     retry_number = task.request.retries
     countdown = 5 * (3**retry_number)
@@ -200,7 +200,7 @@ def sync_inventory(self: Any) -> dict[str, Any]:
             "skipped": skipped,
         }
     except Exception as error:
-        return _retry(self, "sync_inventory", error)
+        _retry(self, "sync_inventory", error)
 
 
 def _parse_odoo_rate_date(value: object) -> datetime:
@@ -219,7 +219,9 @@ def _extract_odoo_currency_id(value: object) -> int | None:
     if isinstance(value, list | tuple) and value:
         value = value[0]
     try:
-        return int(value) if value is not None else None
+        if isinstance(value, bool) or not isinstance(value, int | str | float):
+            return None
+        return int(value)
     except (TypeError, ValueError):
         return None
 
@@ -229,13 +231,13 @@ def _apply_currency_rates(
 ) -> tuple[int, int, int]:
     """Upsert local currency master/rate records from Odoo's rate ledger."""
     odoo_currency_by_id: dict[int, dict[str, Any]] = {}
-    for remote_currency in remote_currencies:
-        currency_id = _extract_odoo_currency_id(remote_currency.get("id"))
-        currency_code = str(remote_currency.get("name") or "").strip().upper()
+    for currency_row in remote_currencies:
+        currency_id = _extract_odoo_currency_id(currency_row.get("id"))
+        currency_code = str(currency_row.get("name") or "").strip().upper()
         if currency_id is not None and currency_code:
             odoo_currency_by_id[currency_id] = {
                 "code": currency_code,
-                "symbol": str(remote_currency.get("symbol") or currency_code)[:8],
+                "symbol": str(currency_row.get("symbol") or currency_code)[:8],
             }
 
     created = 0
@@ -331,7 +333,7 @@ def sync_currency_rates(self: Any) -> dict[str, Any]:
             "skipped": skipped,
         }
     except Exception as error:
-        return _retry(self, "sync_currency_rates", error)
+        _retry(self, "sync_currency_rates", error)
 
 
 def _load_order_snapshot(order_id: int) -> dict[str, Any] | None:
@@ -492,4 +494,4 @@ def sync_order_to_odoo(self: Any, order_id: int) -> dict[str, Any]:
             "confirmed": confirmed,
         }
     except Exception as error:
-        return _retry(self, "sync_order_to_odoo", error)
+        _retry(self, "sync_order_to_odoo", error)

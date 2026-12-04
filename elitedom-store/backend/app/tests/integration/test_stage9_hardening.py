@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from sqlalchemy import select
@@ -217,7 +218,7 @@ async def test_customer_compatible_staff_routes_require_verified_mfa(
 
 
 def _production_settings(**overrides) -> Settings:
-    values = {
+    values: dict[str, Any] = {
         "environment": "production",
         "debug": False,
         "secret_key": "production-app-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

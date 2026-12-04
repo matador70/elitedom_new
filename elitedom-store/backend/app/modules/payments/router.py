@@ -50,21 +50,21 @@ async def _authorize_cross_owner_staff(
 
 
 async def _latest_attempt(order_id: int, db: AsyncSession) -> PaymentAttempt | None:
-    return await db.scalar(
+    return (await db.execute(
         select(PaymentAttempt)
         .where(PaymentAttempt.order_id == order_id)
         .order_by(PaymentAttempt.created_at.desc())
         .limit(1)
-    )
+    )).scalar_one_or_none()
 
 
 async def _latest_refund(order_id: int, db: AsyncSession) -> PaymentRefund | None:
-    return await db.scalar(
+    return (await db.execute(
         select(PaymentRefund)
         .where(PaymentRefund.order_id == order_id)
         .order_by(PaymentRefund.created_at.desc())
         .limit(1)
-    )
+    )).scalar_one_or_none()
 
 
 @router.get("/public/order/{order_number}")

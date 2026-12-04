@@ -63,7 +63,7 @@ _routes_registered = False
 
 def _order_id_args(payload: dict[str, Any]) -> tuple[int]:
     value = payload.get("order_id")
-    if isinstance(value, bool):
+    if value is None or isinstance(value, bool):
         raise ValueError("order_id must be a positive integer.")
     try:
         order_id = int(value)
@@ -77,7 +77,7 @@ def _order_id_args(payload: dict[str, Any]) -> tuple[int]:
 def _product_id_args(payload: dict[str, Any]) -> tuple[int]:
     """Extract the minimal durable reference needed to reindex one product."""
     value = payload.get("product_id")
-    if isinstance(value, bool):
+    if value is None or isinstance(value, bool):
         raise ValueError("product_id must be a positive integer.")
     try:
         product_id = int(value)
@@ -241,7 +241,7 @@ def _mark_dead_letter(event: ClaimedOutboxEvent, reason: str) -> None:
 
 
 def _retry_delay_seconds(attempts: int) -> int:
-    return min(300, 5 * (3 ** max(attempts - 1, 0)))
+    return min(300, int(5 * (3 ** min(4, max(attempts - 1, 0)))))
 
 
 def _mark_dispatch_failure(event: ClaimedOutboxEvent, error: Exception) -> str:

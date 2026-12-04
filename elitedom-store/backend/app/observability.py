@@ -14,6 +14,7 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from fastapi import FastAPI
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
@@ -144,7 +145,7 @@ def configure_logging(settings: Settings) -> None:
         managed_logger.propagate = False
 
 
-def configure_observability(app: ASGIApp, settings: Settings) -> None:
+def configure_observability(app: FastAPI, settings: Settings) -> None:
     """Install metrics and optional OTLP instrumentation exactly once."""
 
     global _tracing_configured

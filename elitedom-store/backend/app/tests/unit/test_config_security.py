@@ -26,7 +26,7 @@ def _production_settings(**overrides: object) -> Settings:
         "metrics_bearer_token": "metrics-bearer-token-value-with-32-plus-characters",
     }
     values.update(overrides)
-    return Settings(**values)
+    return Settings.model_validate(values)
 
 
 def test_secure_secret_rejects_template_or_short_values() -> None:

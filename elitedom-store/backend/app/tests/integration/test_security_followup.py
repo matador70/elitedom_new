@@ -4,20 +4,25 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from redis.exceptions import RedisError
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 from app.integrations.paymob.webhooks import _binding_error, _find_attempt_and_order
 from app.middleware import rate_limit
+from app.models import SaleOrder
+from app.modules.payments.models import PaymentAttempt
 
 
 def test_paymob_unsigned_intention_cannot_rebind_signed_provider_order() -> None:
-    attempt = SimpleNamespace(
+    attempt = PaymentAttempt(
         provider_order_id="555",
         provider_transaction_id=None,
         provider_intention_id="pi-good",
         provider_reference="SO-SEC-001",
     )
-    order = SimpleNamespace(id=77, name="SO-SEC-001")
+    order = SaleOrder(id=77, name="SO-SEC-001")
     transaction = {
         "id": 987654,
         "order": {"id": 555},
@@ -31,13 +36,13 @@ def test_paymob_unsigned_intention_cannot_rebind_signed_provider_order() -> None
 
 
 def test_paymob_unsigned_local_order_cannot_rebind_signed_provider_order() -> None:
-    attempt = SimpleNamespace(
+    attempt = PaymentAttempt(
         provider_order_id="555",
         provider_transaction_id=None,
         provider_intention_id="pi-good",
         provider_reference="SO-SEC-001",
     )
-    order = SimpleNamespace(id=77, name="SO-SEC-001")
+    order = SaleOrder(id=77, name="SO-SEC-001")
     transaction = {
         "id": 987654,
         "order": {"id": 555},
@@ -54,9 +59,8 @@ def test_paymob_unsigned_local_order_cannot_rebind_signed_provider_order() -> No
 async def test_paymob_conflicting_signed_identifiers_cannot_choose_an_attempt() -> None:
     provider_order_attempt = SimpleNamespace(id="attempt-provider-order")
     transaction_attempt = SimpleNamespace(id="attempt-transaction")
-    db = SimpleNamespace(
-        scalar=AsyncMock(side_effect=[provider_order_attempt, transaction_attempt])
-    )
+    db = AsyncMock(spec=AsyncSession)
+    db.scalar.side_effect = [provider_order_attempt, transaction_attempt]
 
     attempt, order = await _find_attempt_and_order(
         db,
@@ -103,3 +107,35 @@ def test_rate_limit_rejects_invalid_forwarded_client_ip(monkeypatch) -> None:
     monkeypatch.setattr(rate_limit.settings, "trusted_proxy_ips", "172.28.0.10")
     request = _request("172.28.0.10", "198.51.100.200, not-an-ip")
     assert rate_limit._client_ip(request) == "172.28.0.10"
+
+
+@pytest.mark.parametrize("response", [[1, 60], [11, 12], None, [1], ["bad", 60], [0, 60]])
+async def test_redis_rate_limit_validates_response_and_fails_closed(monkeypatch, response):
+    redis = SimpleNamespace(eval=AsyncMock(return_value=response))
+    monkeypatch.setattr(rate_limit, "_redis_client", lambda: redis)
+    monkeypatch.setattr(rate_limit.settings, "rate_limit_backend", "redis")
+    downstream = AsyncMock(return_value=JSONResponse({"ok": True}))
+    middleware = rate_limit.RateLimitMiddleware(app=AsyncMock())
+    result = await middleware.dispatch(_request("203.0.113.99"), downstream)
+    if response == [1, 60]:
+        assert result.status_code == 200
+        downstream.assert_awaited_once()
+    elif response == [11, 12]:
+        assert result.status_code == 429
+        assert result.headers["Retry-After"] == "12"
+        downstream.assert_not_awaited()
+    else:
+        assert result.status_code == 503
+        downstream.assert_not_awaited()
+
+
+async def test_redis_outage_blocks_protected_request(monkeypatch):
+    redis = SimpleNamespace(eval=AsyncMock(side_effect=RedisError("offline")))
+    monkeypatch.setattr(rate_limit, "_redis_client", lambda: redis)
+    monkeypatch.setattr(rate_limit.settings, "rate_limit_backend", "redis")
+    downstream = AsyncMock()
+    middleware = rate_limit.RateLimitMiddleware(app=AsyncMock())
+    result = await middleware.dispatch(_request("203.0.113.99"), downstream)
+    assert result.status_code == 503
+    assert result.headers["Retry-After"] == "5"
+    downstream.assert_not_awaited()

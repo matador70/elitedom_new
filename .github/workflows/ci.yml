@@ -66,15 +66,16 @@ jobs:
       - name: Test backend and report coverage
         run: python -m pytest app/tests -q --cov=app --cov-report=term-missing
 
-      # Collect a baseline before making legacy typing debt a blocking gate.
-      - name: Backend type-check baseline (advisory)
-        continue-on-error: true
+      - name: Backend type-check (blocking)
         run: python -m mypy app/
 
-      - name: Dependency vulnerability baseline (advisory)
-        continue-on-error: true
+      - name: Audit installed backend dependencies (blocking)
         timeout-minutes: 5
         run: python -m pip_audit --local
+
+      - name: Audit runtime dependency manifest (blocking)
+        timeout-minutes: 5
+        run: python -m pip_audit -r requirements.txt
 
   repository-hygiene:
     name: Repository hygiene

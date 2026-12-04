@@ -8,6 +8,8 @@ uvicorn[standard]==0.30.0
 pydantic==2.9.0
 pydantic-settings==2.5.0
 python-multipart==0.0.31
+# Audited packaging runtime version.
+setuptools==84.1.0
 
 # ── Database ─────────────────────────────────────────────────────────────────
 sqlalchemy[asyncio]==2.0.35

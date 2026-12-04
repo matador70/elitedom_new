@@ -13,6 +13,7 @@ import json
 import os
 
 from sqlalchemy import delete, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.database import async_session_factory, engine
@@ -53,9 +54,9 @@ FIXTURES = (
 )
 
 
-async def _upsert_partner(session, definition: dict[str, str], password: str) -> Partner:
+async def _upsert_partner(session: AsyncSession, definition: dict[str, str], password: str) -> Partner:
     email = os.getenv(definition["email_env"], definition["email"]).strip().lower()
-    partner = await session.scalar(select(Partner).where(Partner.email == email))
+    partner: Partner | None = await session.scalar(select(Partner).where(Partner.email == email))
     if partner is None:
         partner = Partner(
             name=definition["name"],

@@ -177,8 +177,12 @@ class ShippingService:
             public_status = "dispatched"
         elif picking is not None and picking.state == PickingState.DONE.value:
             public_status = "dispatched"
+        elif latest_shipment is not None:
+            public_status = latest_shipment.status
+        elif picking is not None:
+            public_status = picking.state
         else:
-            public_status = latest_shipment.status if latest_shipment is not None else picking.state
+            public_status = lifecycle.status
 
         return ShippingTrackingResponse(
             order_id=order.id,

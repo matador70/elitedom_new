@@ -126,17 +126,17 @@ class OrderCancellationService:
         }
 
     async def _latest_attempt(self, order_id: int) -> PaymentAttempt | None:
-        return await self.db.scalar(
+        return (await self.db.execute(
             select(PaymentAttempt)
             .where(PaymentAttempt.order_id == order_id)
             .order_by(PaymentAttempt.created_at.desc())
             .limit(1)
-        )
+        )).scalar_one_or_none()
 
     async def _latest_refund(self, order_id: int) -> PaymentRefund | None:
-        return await self.db.scalar(
+        return (await self.db.execute(
             select(PaymentRefund)
             .where(PaymentRefund.order_id == order_id)
             .order_by(PaymentRefund.created_at.desc())
             .limit(1)
-        )
+        )).scalar_one_or_none()

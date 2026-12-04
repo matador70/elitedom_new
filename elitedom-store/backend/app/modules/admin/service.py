@@ -48,7 +48,7 @@ from app.modules.inventory.service import InventoryService, StockAdjustmentReque
 from app.modules.orders.service import OrderService
 from app.modules.warranty.service import RMAReviewRequest, WarrantyService
 from app.shared.exceptions import ResourceNotFoundError
-from app.shared.schemas import OrderState, PaymentStatus, RFQStatus, RMAStatus
+from app.shared.schemas import OrderState, PaymentStatus, PickingState, RFQStatus, RMAStatus
 
 
 class AdminService:
@@ -650,7 +650,7 @@ class AdminService:
             id=picking.id,
             picking_reference=picking.name,
             picking_type=picking.picking_type,
-            state=picking.state,
+            state=PickingState(picking.state),
             order_id=order.id if order else None,
             order_number=order.name if order else None,
             order_state=OrderState(order.state) if order else None,

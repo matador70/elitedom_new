@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
@@ -47,9 +48,9 @@ STAGING_CATEGORY_SLUG = "staging-bootstrap"
 STAGING_PRODUCT_SLUG = "staging-bootstrap-product"
 
 
-async def _get_or_create_supplier(session: Any) -> Supplier:
+async def _get_or_create_supplier(session: AsyncSession) -> Supplier:
     """Create or retrieve the staging bootstrap supplier."""
-    supplier = await session.scalar(
+    supplier: Supplier | None = await session.scalar(
         select(Supplier).where(Supplier.email == "staging-bootstrap@elitedom.local")
     )
     if supplier is None:
@@ -69,9 +70,9 @@ async def _get_or_create_supplier(session: Any) -> Supplier:
     return supplier
 
 
-async def _get_or_create_category(session: Any) -> ProductCategory:
+async def _get_or_create_category(session: AsyncSession) -> ProductCategory:
     """Create or retrieve the staging bootstrap category."""
-    existing = await session.scalar(
+    existing: ProductCategory | None = await session.scalar(
         select(ProductCategory).where(ProductCategory.slug == STAGING_CATEGORY_SLUG)
     )
     if existing is not None:
