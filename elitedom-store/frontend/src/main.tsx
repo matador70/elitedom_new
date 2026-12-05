@@ -13,6 +13,7 @@ import "@/styles/p20-completeness.css";
 import "@/styles/storefront-commerce-hardening.css";
 import "@/styles/v5-glass.css";
 import "@/styles/v8-storefront.css";
+import "@/styles/retail-refinement.css";
 import { clientEnv } from "@/lib/env";
 import { setStoreSeo } from "@/lib/store-seo";
 import { readStoreLocale, applyStoreLocale } from "@/hooks/useStoreLocale";

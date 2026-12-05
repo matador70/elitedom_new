@@ -15,7 +15,7 @@ function source(relativePath) {
 }
 
 const pages = [
-  { node: "89:6628", name: "V8 Home / EN", file: "src/pages/HomePage.tsx", signatures: ["el-v8-hero", "ProductShowcase", "el-glass-departments", "el-glass-products", "ProductCard", "StoreFooter"] },
+  { node: "89:6628", name: "Retail refinement / V8 baseline / EN", file: "src/pages/HomePage.tsx", signatures: ["el-v8-hero", "DepartmentIcon", "el-glass-departments", "el-glass-products", "ProductCard", "StoreFooter"] },
   { node: "89:6853", name: "V8 Home / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["useStoreLocale", "locale === \"ar\"", "StoreHeader"] },
   { node: "37:207", name: "Catalog / Final / EN", file: "src/pages/CatalogPage.tsx", signatures: ["el-v51-catalog-intro", "el-v51-catalog-toolbar", "GlassDrawer", "el-v51-catalog-grid"] },
   { node: "157:259", name: "Catalog / States / Results / EN", file: "src/pages/CatalogPage.tsx", signatures: ["status: \"loading\"", "status: \"error\"", "visibleProducts.length === 0", "resetFilters"] },
