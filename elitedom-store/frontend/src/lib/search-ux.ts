@@ -5,5 +5,5 @@ const aliases: Record<string, string> = {
 };
 export function normalizeSearchQuery(value: string) {
   const query = value.trim().replace(/\s+/g, " ");
-  return aliases[query] ?? query;
+  return Object.hasOwn(aliases, query) ? aliases[query] : query;
 }

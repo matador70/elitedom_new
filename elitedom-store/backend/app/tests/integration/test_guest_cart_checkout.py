@@ -375,6 +375,7 @@ async def test_checkout_quote_is_owner_scoped_and_rejects_stale_total(
         "amount_tax": "861.00",
         "amount_total": "7011.00",
         "currency": "EGP",
+        "estimated_delivery_date": None,
     }
     assert await db_session.scalar(select(func.count(SaleOrder.id))) == 0
     payload = {

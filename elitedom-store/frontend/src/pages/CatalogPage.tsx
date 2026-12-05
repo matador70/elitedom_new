@@ -253,7 +253,7 @@ export function CatalogPage() {
   return (
     <div className="el-v51-page">
       <div className="el-storefront__shell">
-        <StoreHeader locale={locale} onLocaleChange={setLocale} />
+        <StoreHeader locale={locale} onLocaleChange={next => { setCompared([]); setCompareOpen(false); setLocale(next); }} />
         <main id="store-main" tabIndex={-1} className="el-glass-catalog">
           <section className="el-v51-catalog-intro">
             <h1>
@@ -269,6 +269,19 @@ export function CatalogPage() {
                 : "Browse our catalogue and find what you need."}
             </p>
           </section>
+          {compared.length > 0 ? <section className="el-ux-compare-bar" aria-label={ar ? "المقارنة" : "Comparison"}>
+            <div role="status">{compared.length}/3 {ar ? "منتجات للمقارنة" : "products selected"} · {ar ? "يفضل من نفس القسم" : "Same category recommended"}</div>
+            <div className="el-ux-selected">{compared.map(product => <button type="button" className="el-ux-secondary" key={product.id} onClick={() => setCompared(items => items.filter(item => item.id !== product.id))}>{product.name} ×</button>)}</div>
+            <button type="button" className="el-ux-primary" disabled={compared.length < 2} onClick={() => setCompareOpen(value => !value)}>{compareOpen ? (ar ? "إخفاء المقارنة" : "Hide comparison") : (ar ? "عرض المقارنة" : "Compare products")}</button>
+            <button type="button" className="el-ux-secondary" onClick={() => {setCompared([]); setCompareOpen(false);}}>{ar ? "مسح" : "Clear"}</button>
+          </section> : null}
+          {compareOpen && compared.length >= 2 ? <ProductComparison products={compared} locale={locale} /> : null}
+          <div className="el-catalog-body">
+            <aside className="el-catalog-sidebar" aria-label={ar ? "الفلاتر" : "Filters"}>
+              <h2>{ar ? "الفلاتر" : "Filters"}</h2>
+              {!drawerOpen ? filters : null}
+            </aside>
+            <div className="el-catalog-results">
           <div className="el-v51-catalog-toolbar">
             <button
               ref={trigger}
@@ -320,13 +333,6 @@ export function CatalogPage() {
               <button type="button" onClick={resetFilters}>{ar ? "مسح الكل" : "Clear all"}</button>
             </div>
           ) : null}
-          {compared.length > 0 ? <section className="el-ux-compare-bar" aria-label={ar ? "المقارنة" : "Comparison"}>
-            <div role="status">{compared.length}/3 {ar ? "منتجات للمقارنة" : "products selected"} · {ar ? "يفضل من نفس القسم" : "Same category recommended"}</div>
-            <div className="el-ux-selected">{compared.map(product => <button type="button" className="el-ux-secondary" key={product.id} onClick={() => setCompared(items => items.filter(item => item.id !== product.id))}>{product.name} ×</button>)}</div>
-            <button type="button" className="el-ux-primary" disabled={compared.length < 2} onClick={() => setCompareOpen(value => !value)}>{compareOpen ? (ar ? "إخفاء المقارنة" : "Hide comparison") : (ar ? "عرض المقارنة" : "Compare products")}</button>
-            <button type="button" className="el-ux-secondary" onClick={() => {setCompared([]); setCompareOpen(false);}}>{ar ? "مسح" : "Clear"}</button>
-          </section> : null}
-          {compareOpen && compared.length >= 2 ? <ProductComparison products={compared} locale={locale} /> : null}
           {currentState.status === "loading" ? (
             <CommerceCollectionState locale={locale} state="loading" />
           ) : currentState.status === "error" ? (
@@ -386,6 +392,8 @@ export function CatalogPage() {
               </button>
             </nav>
           ) : null}
+            </div>
+          </div>
         </main>
         <StoreFooter locale={locale} />
       </div>
@@ -393,7 +401,12 @@ export function CatalogPage() {
         <button className="el-glass-close" type="button" onClick={() => setAdded(null)}>{ar ? "إغلاق" : "Close"} ×</button>
         <h2>{ar ? "تمت الإضافة للسلة" : "Added to your cart"}</h2>
         <ProductMedia src={added.image} alt={added.name} locale={locale} />
-        <p dir="auto">{added.name}</p>
+        <div className="el-quick-cart-details">
+          <p>{added.brand}</p>
+          <strong dir="auto">{added.name}</strong>
+          <p>{added.previewOnly ? (ar ? "السعر قيد التحديد" : "Price pending") : new Intl.NumberFormat(ar ? "ar-EG" : "en-EG", {style:"currency", currency:"EGP"}).format(added.priceEgp)}</p>
+          <Link to={`/products/${encodeURIComponent(added.id)}`} onClick={() => setAdded(null)}>{ar ? "التفاصيل" : "View product"}</Link>
+        </div>
         <p>{ar ? "الكمية المضافة: 1" : "Quantity added: 1"}</p>
         <Link className="el-v51-button" to="/cart" onClick={() => setAdded(null)}>{ar ? "عرض السلة" : "View cart"}</Link>
         <button className="el-ux-secondary" type="button" onClick={() => setAdded(null)}>{ar ? "متابعة التسوق" : "Continue shopping"}</button>

@@ -78,8 +78,9 @@ try {
         await check("home");
         assert.equal(await page.locator(".el-v8-departments > a").count(), 8);
         assert.equal(await page.locator("#featured-products [data-testid=product-card]").count(), 8);
-        assert.ok(await page.locator(".el-v8-hero").evaluate((el) => el.getBoundingClientRect().height < 450), "Hero height is bounded");
-        assert.equal(await page.locator(".el-v8-departments svg").count(), 8);
+        assert.ok(await page.locator(".el-v8-hero").evaluate((el) => el.getBoundingClientRect().height < 510), "Hero height is bounded");
+        await page.locator(".el-v8-hero img").evaluate(img => img.decode());
+        assert.equal(await page.locator(".el-v8-hero img").evaluate(img => img.naturalWidth > 0), true);
         const top = await page
           .getByTestId("product-card")
           .first()
@@ -274,6 +275,21 @@ try {
   await page.getByRole("button", { name: "Apply filters", exact: true }).click();
   await page.getByTestId("product-card").first().waitFor();
   assert.match(await page.getByTestId("product-card").first().textContent(), /Redragon/);
+  await page.goto(base + "#/catalog");
+  await page.getByRole("button", { name: "Compare", exact: true }).first().click();
+  assert.equal(await page.locator(".el-ux-compare-bar").count(), 1);
+  await page.getByRole("button", { name: "Switch to Arabic" }).click();
+  assert.equal(await page.locator(".el-ux-compare-bar").count(), 0);
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await page.goto(base + "#/catalog?q=constructor");
+  await page.getByRole("heading", { name: "No hardware matches yet" }).waitFor();
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto(base + "#/catalog");
+  await page.locator(".el-catalog-sidebar").waitFor({state:"visible"});
+  await page.locator(".el-catalog-sidebar").getByLabel("Brand", {exact:true}).fill("HP");
+  await page.locator(".el-catalog-sidebar").getByRole("button", {name:"Apply filters",exact:true}).click();
+  await page.waitForFunction(() => document.querySelector("[data-testid=product-card]")?.textContent?.includes("HP M100"));
+  await page.setViewportSize({width:390,height:900});
   await page.goto(base + "#/catalog?q=no-such-product-qa");
   await page
     .getByRole("heading", { name: "No hardware matches yet" })

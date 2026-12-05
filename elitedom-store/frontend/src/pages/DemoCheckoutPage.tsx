@@ -57,7 +57,15 @@ export function DemoCheckoutPage() {
             </section>
           ) : (
             <>
-              <h1>{ar ? "إتمام الطلب" : "Checkout"}</h1>
+              <div className="el-checkout-intro">
+                <h1>{ar ? "إتمام الطلب" : "Checkout"}</h1>
+                <p>{ar ? "تسوق كضيف · لا تحتاج إلى حساب" : "Guest checkout · no account required"}</p>
+                <ol className="el-checkout-steps" aria-label={ar ? "مراحل الطلب" : "Checkout progress"}>
+                  <li><Link to="/cart">{ar ? "السلة" : "Bag"}</Link></li>
+                  <li aria-current="step">{ar ? "إتمام الطلب" : "Checkout"}</li>
+                  <li>{ar ? "التأكيد" : "Confirm"}</li>
+                </ol>
+              </div>
               <Link to="/cart">{ar ? "الرجوع للسلة" : "Back to cart"}</Link>
               <div className="el-v51-columns">
                 <section className="el-v51-panel el-v51-delivery">
