@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ElitedomBrand } from "@/components/store/ElitedomBrand";
 import { StoreIcon } from "@/components/store/StoreIcon";
 import { ThemeToggle } from "@/components/store/ThemeToggle";
-import { GlassDrawer } from "@/components/store/GlassDrawer";
+import { DrawerClose, GlassDrawer } from "@/components/store/GlassDrawer";
 import { useStoreCategories } from "@/hooks/useStoreCategories";
 import { restoreSession } from "@/lib/auth-session";
 import { loadGuestCart } from "@/lib/cart-data";
@@ -169,9 +169,7 @@ export function StoreHeader({
         >
           <div className="el-glass-drawer__brand">
             <ElitedomBrand />
-            <button className="el-menu-close" aria-label={ar ? "إغلاق القائمة" : "Close menu"} onClick={closeMenu} type="button">
-              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
-            </button>
+            <DrawerClose label={ar ? "إغلاق القائمة" : "Close menu"} onClose={closeMenu} />
           </div>
           <nav aria-label={ar ? "قائمة التسوق" : "Shopping navigation"}>
             <div className="el-menu-section">

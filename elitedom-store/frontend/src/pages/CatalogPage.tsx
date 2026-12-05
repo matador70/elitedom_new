@@ -2,7 +2,7 @@ import { useStoreSeo } from "@/lib/store-seo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CommerceCollectionState } from "@/components/store/CommerceCollectionState";
-import { GlassDrawer } from "@/components/store/GlassDrawer";
+import { DrawerClose, GlassDrawer } from "@/components/store/GlassDrawer";
 import { ProductCard } from "@/components/store/ProductCard";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
@@ -19,6 +19,7 @@ import { addRemoteCartItem } from "@/lib/api";
 import { restoreSession } from "@/lib/auth-session";
 import { getGuestCartSessionId } from "@/lib/guest-cart";
 import { changePreviewCart, readPreviewCart } from "@/lib/preview-cart";
+import { StoreIcon } from "@/components/store/StoreIcon";
 import { ProductMedia } from "@/components/store/ProductMedia";
 import { normalizeSearchQuery } from "@/lib/search-ux";
 import { ProductComparison } from "@/components/store/ProductComparison";
@@ -285,13 +286,13 @@ export function CatalogPage() {
           <div className="el-v51-catalog-toolbar">
             <button
               ref={trigger}
-              className="el-glass-control"
+              className="el-glass-control el-catalog-filter-trigger"
               aria-expanded={drawerOpen}
               aria-controls={drawerOpen ? "catalog-filters" : undefined}
               onClick={() => setFiltersOpen(true)}
               type="button"
             >
-              {ar ? "الفلاتر" : "Filter"}
+              <StoreIcon name="filter" size={18} />{ar ? "الفلاتر" : "Filter"}
             </button>
             <span role="status">
               {total} {ar ? "منتج" : "products"}
@@ -398,18 +399,24 @@ export function CatalogPage() {
         <StoreFooter locale={locale} />
       </div>
       {added ? <GlassDrawer id="quick-cart" label={ar ? "تمت الإضافة للسلة" : "Added to cart"} onClose={() => setAdded(null)} returnFocus={addTrigger}>
-        <button className="el-glass-close" type="button" onClick={() => setAdded(null)}>{ar ? "إغلاق" : "Close"} ×</button>
-        <h2>{ar ? "تمت الإضافة للسلة" : "Added to your cart"}</h2>
-        <ProductMedia src={added.image} alt={added.name} locale={locale} />
-        <div className="el-quick-cart-details">
-          <p>{added.brand}</p>
-          <strong dir="auto">{added.name}</strong>
-          <p>{added.previewOnly ? (ar ? "السعر قيد التحديد" : "Price pending") : new Intl.NumberFormat(ar ? "ar-EG" : "en-EG", {style:"currency", currency:"EGP"}).format(added.priceEgp)}</p>
-          <Link to={`/products/${encodeURIComponent(added.id)}`} onClick={() => setAdded(null)}>{ar ? "التفاصيل" : "View product"}</Link>
+        <div className="el-drawer-heading">
+          <h2><span className="el-quick-cart-check"><StoreIcon name="check" size={20} /></span>{ar ? "تمت الإضافة للسلة" : "Added to your cart"}</h2>
+          <DrawerClose label={ar ? "إغلاق" : "Close"} onClose={() => setAdded(null)} />
         </div>
-        <p>{ar ? "الكمية المضافة: 1" : "Quantity added: 1"}</p>
-        <Link className="el-v51-button" to="/cart" onClick={() => setAdded(null)}>{ar ? "عرض السلة" : "View cart"}</Link>
-        <button className="el-ux-secondary" type="button" onClick={() => setAdded(null)}>{ar ? "متابعة التسوق" : "Continue shopping"}</button>
+        <div className="el-quick-cart-product">
+          <ProductMedia src={added.image} alt={added.name} locale={locale} />
+          <div className="el-quick-cart-details">
+            <p>{added.brand}</p>
+            <strong dir="auto">{added.name}</strong>
+            <p>{added.previewOnly ? (ar ? "السعر قيد التحديد" : "Price pending") : new Intl.NumberFormat(ar ? "ar-EG" : "en-EG", {style:"currency", currency:"EGP"}).format(added.priceEgp)}</p>
+            <p>{ar ? "الكمية المضافة: 1" : "Quantity added: 1"}</p>
+            <Link to={`/products/${encodeURIComponent(added.id)}`} onClick={() => setAdded(null)}>{ar ? "التفاصيل" : "View product"}</Link>
+          </div>
+        </div>
+        <div className="el-quick-cart-actions">
+          <Link className="el-v51-button" to="/cart" onClick={() => setAdded(null)}>{ar ? "عرض السلة" : "View cart"}</Link>
+          <button className="el-ux-secondary" type="button" onClick={() => setAdded(null)}>{ar ? "متابعة التسوق" : "Continue shopping"}</button>
+        </div>
       </GlassDrawer> : null}
       {drawerOpen ? (
         <GlassDrawer
@@ -418,13 +425,10 @@ export function CatalogPage() {
           onClose={closeFilters}
           returnFocus={trigger}
         >
-          <button
-            className="el-glass-close"
-            onClick={closeFilters}
-            type="button"
-          >
-            {ar ? "إغلاق الفلاتر" : "Close filters"} ×
-          </button>
+          <div className="el-drawer-heading">
+            <h2>{ar ? "الفلاتر" : "Filters"}</h2>
+            <DrawerClose label={ar ? "إغلاق الفلاتر" : "Close filters"} onClose={closeFilters} />
+          </div>
           {filters}
         </GlassDrawer>
       ) : null}
