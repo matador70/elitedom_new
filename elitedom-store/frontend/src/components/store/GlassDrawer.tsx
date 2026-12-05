@@ -79,3 +79,12 @@ export function GlassDrawer({
     document.body,
   );
 }
+
+
+export function DrawerClose({ label, onClose }: { label: string; onClose: () => void }) {
+  return (
+    <button className="el-menu-close" aria-label={label} onClick={onClose} type="button">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+    </button>
+  );
+}

@@ -1,6 +1,7 @@
 /* Retail presentation: restrained surfaces, merchandise-first hierarchy, no promotional filler. */
+:root:has(.el-v8-home, .el-v51-page, .el-glass-header),
 :is(.el-v8-home, .el-v51-page),
-#store-menu {
+.el-glass-drawer {
   --el-bg-canvas: #171b19;
   --el-bg-base: #222824;
   --el-surface-1: #222824;
@@ -14,9 +15,23 @@
   --el-accent-on: #142522;
   --el-v8-image: #252c28;
   --el-retail-banner: #222824;
+  --el-surface-3: #363e39;
+  --el-text-muted: #a6afaa;
+  --el-border-subtle: #333b36;
+  --el-accent-soft: #2c453c;
+  --el-control-bg: var(--el-glass-control);
+  --el-control-hover: var(--el-surface-2);
+  --el-control-text: var(--el-text-primary);
+  --el-control-border: var(--el-border-strong);
+  --el-input-bg: var(--el-bg-base);
+  --el-product-media-bg: var(--el-v8-image);
+  --el-glass-start: var(--el-bg-canvas);
+  --el-glass-end: var(--el-bg-canvas);
+  --el-glass-surface: var(--el-bg-base);
+  --el-glass-footer: var(--el-surface-2);
 }
-:root[data-theme="light"] :is(.el-v8-home, .el-v51-page),
-:root[data-theme="light"] #store-menu {
+:root[data-theme="light"]:has(.el-v8-home, .el-v51-page, .el-glass-header),
+:root[data-theme="light"] :is(.el-v8-home, .el-v51-page, .el-glass-drawer) {
   --el-bg-canvas: #fff;
   --el-bg-base: #fff;
   --el-surface-1: #fff;
@@ -30,6 +45,20 @@
   --el-accent-on: #fff;
   --el-v8-image: #eff2ef;
   --el-retail-banner: #eceae2;
+  --el-surface-3: #e3e8e4;
+  --el-text-muted: #626d67;
+  --el-border-subtle: #e4e9e5;
+  --el-accent-soft: #dceee7;
+  --el-control-bg: var(--el-glass-control);
+  --el-control-hover: var(--el-surface-2);
+  --el-control-text: var(--el-text-primary);
+  --el-control-border: var(--el-border-strong);
+  --el-input-bg: var(--el-bg-base);
+  --el-product-media-bg: var(--el-v8-image);
+  --el-glass-start: var(--el-bg-canvas);
+  --el-glass-end: var(--el-bg-canvas);
+  --el-glass-surface: var(--el-bg-base);
+  --el-glass-footer: var(--el-surface-2);
 }
 .el-v8-home .el-glass-header { padding-block: 12px; }
 :is(.el-v8-home, .el-v51-page) .el-glass-control { background: transparent; border-color: transparent; border-radius: 5px; }
@@ -110,8 +139,8 @@
   .el-retail-service a:last-child { border-bottom: 0; }
 }
 
-/* Navigation is portalled outside the storefront; give it the same Studio tokens. */
-#store-menu {
+/* All portalled shopping panels use the same Studio surface. */
+.el-glass-drawer {
   display: flex; flex-direction: column; gap: 20px;
   width: min(380px, calc(100% - 24px)); padding: 20px;
   background: var(--el-bg-base); color: var(--el-text-primary);
@@ -120,12 +149,12 @@
   overscroll-behavior: contain; overflow-x: hidden;
   box-shadow: 0 12px 40px #0003;
 }
-:root[lang="ar"] #store-menu { font-family: Alexandria, "Plus Jakarta Sans", Tahoma, sans-serif; }
+:root[lang="ar"] .el-glass-drawer { font-family: Alexandria, "Plus Jakarta Sans", Tahoma, sans-serif; }
 #store-menu .el-glass-drawer__brand { flex-shrink: 0; min-height: 44px; }
 #store-menu .el-brand__wordmark { font-size: 22px; text-transform: uppercase; letter-spacing: -.035em; color: var(--el-text-primary); }
 :root[data-theme="light"] #store-menu .el-brand__mark { filter: brightness(0) saturate(100%) invert(28%) sepia(63%) saturate(1177%) hue-rotate(146deg) brightness(92%) contrast(101%); }
 :root[data-theme="dark"] #store-menu .el-brand__mark { filter: brightness(0) saturate(100%) invert(86%) sepia(27%) saturate(735%) hue-rotate(109deg) brightness(96%) contrast(92%); }
-#store-menu .el-menu-close {
+.el-glass-drawer .el-menu-close {
   display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0;
   border: 0; border-radius: 50%; background: var(--el-surface-2); color: var(--el-text-primary); cursor: pointer;
 }
@@ -147,12 +176,12 @@
 #store-menu .el-menu-footer { margin-block-start: auto; border-top: 1px solid var(--el-border-strong); padding-top: 12px; flex-shrink: 0; }
 #store-menu .el-menu-theme { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; border: 0; border-radius: 8px; padding: 10px 12px; background: transparent; box-shadow: none; backdrop-filter: none; color: var(--el-text-primary); font: inherit; font-size: 14px; cursor: pointer; }
 #store-menu .el-menu-footer p { display: flex; align-items: center; gap: 8px; margin: 12px 12px 0; color: var(--el-text-secondary); font-size: 12px; }
-#store-menu :is(a,button):focus-visible { outline: 2px solid var(--el-accent-primary); outline-offset: 2px; }
+.el-glass-drawer :is(a,button,input,select):focus-visible { outline: 2px solid var(--el-accent-primary); outline-offset: 2px; }
 @media (hover: hover) {
   #store-menu nav a:hover, #store-menu .el-menu-theme:hover { background: var(--el-surface-2); }
-  #store-menu .el-menu-close:hover { color: var(--el-accent-primary); }
+  .el-glass-drawer .el-menu-close:hover { color: var(--el-accent-primary); }
 }
 @media (max-width: 767px) {
-  #store-menu { inset-block: 0; inset-inline-start: 0; width: min(380px, calc(100% - 28px)); border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: 16px; border-end-end-radius: 16px; padding: 16px; gap: 16px; }
+  .el-glass-drawer { inset-block: 0; inset-inline-start: 0; width: min(380px, calc(100% - 28px)); border-start-start-radius: 0; border-end-start-radius: 0; border-start-end-radius: 16px; border-end-end-radius: 16px; padding: 16px; gap: 16px; }
   #store-menu nav { gap: 16px; }
 }
