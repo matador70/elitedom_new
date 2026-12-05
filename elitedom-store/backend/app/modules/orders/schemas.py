@@ -4,7 +4,7 @@ Pydantic schemas for shopping cart, checkout, and order management.
 """
 
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
@@ -155,6 +155,7 @@ class SaleOrderResponse(BaseModel):
 
 class CheckoutQuoteResponse(BaseModel):
     cart_id: Optional[int] = None
+    estimated_delivery_date: Optional[date] = None
     amount_subtotal: Decimal
     amount_shipping: Decimal
     amount_tax: Decimal

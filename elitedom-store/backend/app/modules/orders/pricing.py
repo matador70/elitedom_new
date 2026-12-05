@@ -1,6 +1,8 @@
 """Server-authoritative cart pricing and shipping/tax policy (no persistence or provider calls)."""
 
+from datetime import date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from zoneinfo import ZoneInfo
 
 from app.models import Cart, ProductTemplate
 from app.modules.orders.schemas import CheckoutQuoteResponse
@@ -45,6 +47,19 @@ def cart_pricing(
             raise InsufficientStockError(prod.sku, quantity, prod.stock_qty)
 
     return subtotal, requested_quantities, is_dropship_order
+
+def estimate_delivery_date(
+    governorate: str,
+    delivery_days: dict[str, int],
+    all_in_stock: bool,
+    today: date | None = None,
+) -> date | None:
+    """Only estimate for configured regions and stock-ready orders."""
+    days = delivery_days.get(governorate)
+    if not all_in_stock or days is None:
+        return None
+    return (today or datetime.now(ZoneInfo("Africa/Cairo")).date()) + timedelta(days=days)
+
 
 def calculate_quote(subtotal: Decimal, governorate: str) -> CheckoutQuoteResponse:
     shipping_fee = GOVERNORATE_SHIPPING_RATES.get(

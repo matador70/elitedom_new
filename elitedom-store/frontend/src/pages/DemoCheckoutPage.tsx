@@ -11,7 +11,8 @@ export function DemoCheckoutPage() {
   const labels = ar
     ? [
         "الاسم بالكامل",
-        "رقم الموبايل",
+        "رقم الموبايل (مطلوب)",
+        "البريد الإلكتروني (اختياري)",
         "المحافظة",
         "المنطقة",
         "العنوان بالتفصيل",
@@ -19,7 +20,8 @@ export function DemoCheckoutPage() {
       ]
     : [
         "Full name",
-        "Mobile number",
+        "Mobile number (required)",
+        "Email (optional)",
         "Governorate",
         "Area / district",
         "Full delivery address",
@@ -48,6 +50,7 @@ export function DemoCheckoutPage() {
                   ? "رقم الطلب يظهر بعد التأكيد الحقيقي"
                   : "Order number: generated after real confirmation"}
               </strong>
+              <div className="el-ux-optional-account"><p>{ar ? "إنشاء الحساب اختياري بعد إتمام الطلب." : "Account creation is optional after checkout."}</p><Link to="/auth/create">{ar ? "معاينة إنشاء حساب" : "Preview account creation"}</Link></div>
               <Link className="el-v51-button" to="/catalog">
                 {ar ? "متابعة التسوق" : "Continue shopping"}
               </Link>
@@ -82,9 +85,10 @@ export function DemoCheckoutPage() {
                 </section>
                 <aside className="el-v51-panel el-v51-summary">
                   <h2>{ar ? "ملخص الطلب" : "Order summary"}</h2>
+                  <p>{ar ? "موعد التوصيل المتوقع يظهر عند توفر بيانات الشحن." : "Estimated delivery appears when shipping data is available."}</p>
                   {(ar
-                    ? ["المنتجات", "الشحن", "الإجمالي"]
-                    : ["Subtotal", "Delivery", "Total"]
+                    ? ["المنتجات", "الشحن", "الضريبة", "الإجمالي"]
+                    : ["Subtotal", "Delivery", "Tax", "Total"]
                   ).map((label) => (
                     <div key={label}>
                       <span>{label}</span>

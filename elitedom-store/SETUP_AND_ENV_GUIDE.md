@@ -92,3 +92,10 @@ docker compose --env-file ../.env \
 ```
 
 For staging/production, continue with [`docs/GO_LIVE_RUNBOOK.md`](docs/GO_LIVE_RUNBOOK.md). Do not record real credentials or private provider dashboards in Git.
+
+### Checkout delivery estimate
+Set `CHECKOUT_DELIVERY_DAYS` to a JSON object mapping canonical Egyptian governorate names
+to merchant-approved calendar-day transit estimates (integers 0–90). Leave it unset or
+`{}` until operations confirms the policy. The quote returns a dated estimate in Cairo
+local time only for configured regions and stock-ready, non-dropship orders. No estimate
+is promised for unconfigured or supplier fulfilment orders.

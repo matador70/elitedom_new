@@ -1,6 +1,6 @@
 import { useStoreSeo } from "@/lib/store-seo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CommerceCollectionState } from "@/components/store/CommerceCollectionState";
 import { GlassDrawer } from "@/components/store/GlassDrawer";
 import { ProductCard } from "@/components/store/ProductCard";
@@ -14,6 +14,14 @@ import {
   filterLocalCatalog,
   type CatalogPageResult,
 } from "@/lib/catalog-api";
+import type { Product } from "@/types/store";
+import { addRemoteCartItem } from "@/lib/api";
+import { restoreSession } from "@/lib/auth-session";
+import { getGuestCartSessionId } from "@/lib/guest-cart";
+import { changePreviewCart, readPreviewCart } from "@/lib/preview-cart";
+import { ProductMedia } from "@/components/store/ProductMedia";
+import { normalizeSearchQuery } from "@/lib/search-ux";
+import { ProductComparison } from "@/components/store/ProductComparison";
 const PAGE_SIZE = 12;
 export function CatalogPage() {
   const [locale, setLocale] = useStoreLocale();
@@ -24,6 +32,29 @@ export function CatalogPage() {
     result?: CatalogPageResult;
     requestKey?: string;
   }>({ status: "loading" });
+  const [compared, setCompared] = useState<Product[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [added, setAdded] = useState<Product | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [addError, setAddError] = useState<string | null>(null);
+  const addLock = useRef(false);
+  const addTrigger = useRef<HTMLButtonElement>(null);
+  async function quickAdd(product: Product, button: HTMLButtonElement) {
+    if (addLock.current) return;
+    addLock.current = true; addTrigger.current = button; setAdding(product.id); setAddError(null);
+    try {
+      if (clientEnv.staticPreview) {
+        const quantity = readPreviewCart().find(item => item.product.id === product.id)?.quantity ?? 0;
+        if (quantity >= 100) throw new Error("Preview quantity limit");
+        changePreviewCart(product.id, quantity + 1);
+      } else {
+        const session = await restoreSession();
+        await addRemoteCartItem({ productId: product.id, quantity: 1 }, session ? undefined : getGuestCartSessionId(), session ?? undefined);
+      }
+      window.dispatchEvent(new CustomEvent("elitedom:cart-updated"));
+      setAdded(product);
+    } catch { setAddError(product.id); } finally { addLock.current = false; setAdding(null); }
+  }
   const [retry, setRetry] = useState(0);
   const [filterError, setFilterError] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -32,6 +63,7 @@ export function CatalogPage() {
   const ar = locale === "ar";
   useStoreSeo("/catalog", ar ? "كل المنتجات" : "All products");
   const query = params.get("q") ?? "";
+  const searchQuery = normalizeSearchQuery(query);
   const category = params.get("category") ?? "";
   const rawPage = Number(params.get("page"));
   const page = Number.isSafeInteger(rawPage) && rawPage > 0 ? rawPage : 1;
@@ -75,7 +107,7 @@ export function CatalogPage() {
     let active = true;
     fetchRichCatalogPage({
       locale,
-      query,
+      query: searchQuery,
       category,
       page,
       limit: PAGE_SIZE,
@@ -96,7 +128,7 @@ export function CatalogPage() {
     };
   }, [
     locale,
-    query,
+    searchQuery,
     category,
     page,
     sort,
@@ -148,7 +180,7 @@ export function CatalogPage() {
     setFiltersOpen(false);
   }
   const currentState = clientEnv.staticPreview
-    ? { status: "ready", result: filterLocalCatalog({ locale, query, category, page, limit: PAGE_SIZE, sort, brand }) }
+    ? { status: "ready", result: filterLocalCatalog({ locale, query: searchQuery, category, page, limit: PAGE_SIZE, sort, brand }) }
     : state.requestKey === requestKey
       ? state
       : { status: "loading", result: undefined };
@@ -269,12 +301,12 @@ export function CatalogPage() {
             </label>
           </div>
           {Array.from(params).filter(
-            ([key]) => !["q", "page", "sort", "filters"].includes(key),
+            ([key]) => ["category", "brand", "min", "max", "availability"].includes(key),
           ).length ? (
             <div className="el-glass-active-filters">
               {Array.from(params)
                 .filter(
-                  ([key]) => !["q", "page", "sort", "filters"].includes(key),
+                  ([key]) => ["category", "brand", "min", "max", "availability"].includes(key),
                 )
                 .map(([key, value]) => (
                   <button
@@ -282,11 +314,19 @@ export function CatalogPage() {
                     type="button"
                     onClick={() => update(key, "")}
                   >
-                    {value} ×
+                    {key === "category" ? categories.find(item => item.slug === value)?.name ?? value : key === "availability" ? (value === "in_stock" ? (ar ? "متوفر" : "In stock") : (ar ? "حسب الطلب" : "On request")) : key === "min" || key === "max" ? `${key === "min" ? (ar ? "من" : "From") : (ar ? "إلى" : "Up to")} ${value} EGP` : value} ×
                   </button>
                 ))}
+              <button type="button" onClick={resetFilters}>{ar ? "مسح الكل" : "Clear all"}</button>
             </div>
           ) : null}
+          {compared.length > 0 ? <section className="el-ux-compare-bar" aria-label={ar ? "المقارنة" : "Comparison"}>
+            <div role="status">{compared.length}/3 {ar ? "منتجات للمقارنة" : "products selected"} · {ar ? "يفضل من نفس القسم" : "Same category recommended"}</div>
+            <div className="el-ux-selected">{compared.map(product => <button type="button" className="el-ux-secondary" key={product.id} onClick={() => setCompared(items => items.filter(item => item.id !== product.id))}>{product.name} ×</button>)}</div>
+            <button type="button" className="el-ux-primary" disabled={compared.length < 2} onClick={() => setCompareOpen(value => !value)}>{compareOpen ? (ar ? "إخفاء المقارنة" : "Hide comparison") : (ar ? "عرض المقارنة" : "Compare products")}</button>
+            <button type="button" className="el-ux-secondary" onClick={() => {setCompared([]); setCompareOpen(false);}}>{ar ? "مسح" : "Clear"}</button>
+          </section> : null}
+          {compareOpen && compared.length >= 2 ? <ProductComparison products={compared} locale={locale} /> : null}
           {currentState.status === "loading" ? (
             <CommerceCollectionState locale={locale} state="loading" />
           ) : currentState.status === "error" ? (
@@ -311,6 +351,13 @@ export function CatalogPage() {
                   key={product.id}
                   product={product}
                   locale={locale}
+                  compared={compared.some(item => item.id === product.id)}
+                  compareDisabled={!compared.some(item => item.id === product.id) && compared.length === 3}
+                  onCompare={() => setCompared(items => items.some(item => item.id === product.id) ? items.filter(item => item.id !== product.id) : [...items, product])}
+                  onQuickAdd={button => void quickAdd(product, button)}
+                  adding={adding === product.id}
+                  busy={adding !== null}
+                  addError={addError === product.id}
                 />
               ))}
             </div>
@@ -342,6 +389,15 @@ export function CatalogPage() {
         </main>
         <StoreFooter locale={locale} />
       </div>
+      {added ? <GlassDrawer id="quick-cart" label={ar ? "تمت الإضافة للسلة" : "Added to cart"} onClose={() => setAdded(null)} returnFocus={addTrigger}>
+        <button className="el-glass-close" type="button" onClick={() => setAdded(null)}>{ar ? "إغلاق" : "Close"} ×</button>
+        <h2>{ar ? "تمت الإضافة للسلة" : "Added to your cart"}</h2>
+        <ProductMedia src={added.image} alt={added.name} locale={locale} />
+        <p dir="auto">{added.name}</p>
+        <p>{ar ? "الكمية المضافة: 1" : "Quantity added: 1"}</p>
+        <Link className="el-v51-button" to="/cart" onClick={() => setAdded(null)}>{ar ? "عرض السلة" : "View cart"}</Link>
+        <button className="el-ux-secondary" type="button" onClick={() => setAdded(null)}>{ar ? "متابعة التسوق" : "Continue shopping"}</button>
+      </GlassDrawer> : null}
       {drawerOpen ? (
         <GlassDrawer
           id="catalog-filters"

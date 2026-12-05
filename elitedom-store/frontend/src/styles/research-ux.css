@@ -1,0 +1,27 @@
+.el-ux-primary,.el-ux-secondary { min-height:44px; padding:8px 14px; border:1px solid var(--el-border-strong); border-radius:6px; font:inherit; font-weight:600; cursor:pointer; }
+.el-ux-primary { background:var(--el-accent-primary); color:var(--el-accent-on); border-color:transparent; }
+.el-ux-secondary { background:var(--el-surface-1); color:var(--el-text-primary); }
+.el-ux-secondary[aria-pressed=true] { border-color:var(--el-accent-primary); color:var(--el-accent-primary); }
+:is(.el-ux-primary,.el-ux-secondary):disabled { opacity:.55; cursor:not-allowed; }
+:is(.el-ux-primary,.el-ux-secondary,.el-ux-table-scroll):focus-visible { outline:2px solid var(--el-accent-primary); outline-offset:3px; }
+.el-ux-compare-bar,.el-ux-comparison,.el-ux-optional-account { padding:16px; margin-block:16px; border:1px solid var(--el-border-strong); border-radius:8px; background:var(--el-surface-1); }
+.el-ux-compare-bar,.el-ux-selected { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.el-ux-selected { flex:1; min-width:0; }
+.el-ux-selected button { max-width:100%; overflow-wrap:anywhere; }
+.el-ux-table-scroll { overflow-x:auto; max-width:100%; }
+.el-ux-comparison table { border-collapse:collapse; width:100%; min-width:520px; text-align:start; }
+.el-ux-comparison th,.el-ux-comparison td { border-bottom:1px solid var(--el-border-strong); padding:12px; text-align:start; vertical-align:top; min-width:110px; }
+.el-ux-comparison th .el-product-media { height:110px; width:100%; }
+.el-ux-comparison th a { display:grid; gap:8px; }
+.el-ux-delivery-date { color:var(--el-text-secondary); font-size:14px; }
+.el-v51-delivery details summary { min-height:44px; cursor:pointer; padding-block:12px; }
+.el-v51-delivery textarea { width:100%; min-height:80px; padding:12px; color:var(--el-text-primary); background:var(--el-surface-1); border:1px solid var(--el-border-strong); border-radius:6px; }
+.el-glass-search { position:relative; overflow:visible; }
+.el-ux-suggestions { position:absolute; inset-inline:0; top:100%; z-index:40; background:var(--el-bg-base); color:var(--el-text-primary); border:1px solid var(--el-border-strong); border-radius:8px; padding:8px; box-shadow:0 12px 24px #0002; }
+.el-ux-suggestions p { margin:6px 12px; font-size:12px; color:var(--el-text-secondary); }
+.el-ux-suggestions a { display:block; padding:12px; min-height:44px; border-radius:4px; }
+.el-ux-suggestions a:focus-visible,.el-ux-suggestions a:hover { background:var(--el-surface-2); }
+
+@media (prefers-reduced-motion:reduce) {
+  :is(.el-ux-primary,.el-ux-secondary,.el-ux-suggestions,.el-ux-compare-bar) { animation:none; transition:none; }
+}

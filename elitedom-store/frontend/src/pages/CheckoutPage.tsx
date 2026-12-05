@@ -1,6 +1,7 @@
-import { validateDeliveryDetails } from "@/lib/checkout-validation";
+import { normalizeEgyptianPhone, validateDeliveryDetails } from "@/lib/checkout-validation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { ApiError } from "@/lib/api";
 import { CheckoutHeader } from "@/components/store/CheckoutHeader";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreIcon } from "@/components/store/StoreIcon";
@@ -87,21 +88,26 @@ export function CheckoutPage() {
   const subtotal = cartSubtotal(items);
   const money = (value: string | number) =>
     `${new Intl.NumberFormat(ar ? "ar-EG" : "en-EG", { maximumFractionDigits: 2 }).format(Number(value))} EGP`;
+  const date = quote?.estimated_delivery_date;
+  const parsedDelivery = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T00:00:00Z") : null;
+  const deliveryDate = parsedDelivery && Number.isFinite(parsedDelivery.getTime()) ? new Intl.DateTimeFormat(ar ? "ar-EG" : "en-EG", {dateStyle:"long", timeZone:"UTC"}).format(parsedDelivery) : null;
   async function placeOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!snapshot || !quote || !items.length || lock.current) return;
-    const form = new FormData(event.currentTarget);
-    const validation = validateDeliveryDetails(Object.fromEntries(Array.from(form, ([key, value]) => [key, String(value)])), locale);
+    if (!snapshot || !items.length || lock.current) return;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const validation = validateDeliveryDetails(Object.fromEntries(Array.from(form, ([key, value]) => [key, String(value)])), locale, payment !== "cash_on_delivery");
     setFieldErrors(validation);
     if (Object.keys(validation).length) {
       const field = event.currentTarget.elements.namedItem(Object.keys(validation)[0]) as HTMLElement | null;
       requestAnimationFrame(() => field?.focus());
       return;
     }
+    if (!quote) return;
     const details: CheckoutDetails = {
       fullName: String(form.get("fullName") ?? "").trim(),
       email: String(form.get("email") ?? "").trim(),
-      phone: String(form.get("phone") ?? "").trim(),
+      phone: normalizeEgyptianPhone(String(form.get("phone") ?? "")),
       governorate,
       shippingAddress: [form.get("area"), form.get("street")]
         .filter(Boolean)
@@ -111,6 +117,7 @@ export function CheckoutPage() {
       paymentMethod: payment,
       useLoyaltyPoints: false,
       expectedTotal: quote.amount_total,
+      checkoutCartId: quote.cart_id,
     };
     lock.current = true;
     setSubmitting(true);
@@ -132,11 +139,14 @@ export function CheckoutPage() {
       });
       window.dispatchEvent(new CustomEvent("elitedom:cart-updated"));
     } catch (error) {
-      if (error instanceof CheckoutValidationError) setFieldErrors(Object.fromEntries(error.fieldNames.map(name => [name, ar ? "راجع البيانات في هذا الحقل." : "Check the value in this field."])));
+      if (error instanceof CheckoutValidationError) {
+        setFieldErrors(Object.fromEntries(error.fieldNames.map(name => [name, ar ? "راجع البيانات في هذا الحقل." : "Check the value in this field."])));
+        requestAnimationFrame(() => (formElement.elements.namedItem(error.fieldNames[0]) as HTMLElement | null)?.focus());
+      }
       setSubmitError(true);
-      setQuote(null);
-      setQuoteError(false);
-      setQuoteRetry((value) => value + 1);
+      if (error instanceof ApiError && error.status === 409) {
+        setQuote(null); setQuoteError(false); setQuoteRetry(value => value + 1);
+      }
     } finally {
       lock.current = false;
       setSubmitting(false);
@@ -176,6 +186,7 @@ export function CheckoutPage() {
                   {ar ? "تتبع الطلب" : "Track order"}
                 </Link>
               ) : null}
+              {!snapshot?.session && result.status === "success" ? <div className="el-ux-optional-account"><h2>{ar ? "حسابك اختياري" : "Create an account, if you like"}</h2><p>{ar ? "طلبك تم بالفعل. أنشئ حساباً لتسهيل التسوق مستقبلاً." : "Your order is already placed. Create an account for future shopping."}</p><Link to="/auth/create">{ar ? "إنشاء حساب" : "Create account"}</Link></div> : null}
               <Link className="el-v51-button" to="/catalog">
                 {ar ? "متابعة التسوق" : "Continue shopping"}
               </Link>
@@ -221,7 +232,7 @@ export function CheckoutPage() {
                         : "No account required to place your order."}
                     </p>
                     {Object.keys(fieldErrors).length ? <p role="alert">{ar ? "راجع الحقول الموضحة أدناه." : "Review the highlighted fields."}</p> : null}
-                    <DeliveryFields locale={locale} governorate={governorate} onGovernorateChange={value => { setQuote(null); setQuoteError(false); setGovernorate(value); }} disabled={submitting} errors={fieldErrors} onFieldInput={name => setFieldErrors(current => { if (!current[name]) return current; const next = { ...current }; delete next[name]; return next; })} />
+                    <DeliveryFields customer={snapshot?.session} emailRequired={payment !== "cash_on_delivery"} locale={locale} governorate={governorate} onGovernorateChange={value => { setQuote(null); setQuoteError(false); setGovernorate(value); }} disabled={submitting} errors={fieldErrors} onFieldInput={name => setFieldErrors(current => { if (!current[name]) return current; const next = { ...current }; delete next[name]; return next; })} />
                     <h2 className="el-v51-payment-heading">
                       {ar ? "طريقة الدفع" : "Payment method"}
                     </h2>
@@ -260,6 +271,7 @@ export function CheckoutPage() {
                   </section>
                   <aside className="el-v51-panel el-v51-summary">
                     <h2>{ar ? "ملخص الطلب" : "Order summary"}</h2>
+                    <p className="el-ux-delivery-date">{deliveryDate ? `${ar ? "موعد التوصيل المتوقع" : "Estimated delivery"}: ${deliveryDate}` : (ar ? "موعد التوصيل: سيتم تأكيده مع الطلب." : "Delivery date: to be confirmed with your order.")}</p>
                     <div>
                       <span>{ar ? "المنتجات" : "Subtotal"}</span>
                       <strong>
@@ -276,7 +288,7 @@ export function CheckoutPage() {
                       <span>{ar ? "الضريبة" : "Tax"}</span>
                       <strong>{quote ? money(quote.amount_tax) : "—"}</strong>
                     </div>
-                    <div className="el-v51-summary-total">
+                    <div className="el-v51-summary-total" aria-live="polite">
                       <span>{ar ? "الإجمالي" : "Total"}</span>
                       <strong>{quote ? money(quote.amount_total) : "—"}</strong>
                     </div>

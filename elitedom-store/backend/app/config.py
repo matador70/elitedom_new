@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, field_validator, model_validator
@@ -114,6 +114,9 @@ class Settings(BaseSettings):
     s3_region: str = "eu-central-1"
     s3_endpoint_url: str = ""
     product_image_max_bytes: int = Field(default=5_242_880, ge=65_536, le=20_971_520)
+
+    # Merchant-approved calendar-day transit estimates by governorate. Empty means unknown.
+    checkout_delivery_days: dict[str, Annotated[int, Field(ge=0, le=90)]] = Field(default_factory=dict)
 
     allow_staging_fixtures: bool = False
 

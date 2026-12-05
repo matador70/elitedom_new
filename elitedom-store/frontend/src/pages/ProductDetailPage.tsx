@@ -174,6 +174,7 @@ export function ProductDetailPage() {
                   />
                   {product.gallery.length > 1 ? (
                     <div className="el-v51-thumbnails">
+                      <p aria-live="polite">{selected + 1} / {product.gallery.length}</p>
                       {product.gallery.map((src, index) => (
                         <button
                           key={src}
