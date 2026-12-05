@@ -95,6 +95,11 @@ try {
         await menu.click();
         const dialog = page.getByRole("dialog");
         await dialog.waitFor();
+        assert.equal(await dialog.evaluate(el => getComputedStyle(el).getPropertyValue("--el-accent-primary").trim()), theme === "dark" ? "#93dbc8" : "#08695f", "Drawer Studio palette");
+        assert.equal(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth), true, "Drawer must not scroll horizontally");
+        assert.equal(await dialog.locator(".el-menu-close").evaluate(el => el === document.activeElement), true, "Close control receives initial focus");
+        assert.equal(await dialog.locator(".el-menu-theme span").isVisible(), true, "Theme action is labelled");
+        assert.equal(await dialog.locator("nav a").evaluateAll(links => links.every(link => link.getBoundingClientRect().height >= 44)), true, "Navigation touch target size");
         if ([390, 1440].includes(width))
           await page.screenshot({
             path: `${output}/${width}-${locale}-${theme}-menu.png`,
