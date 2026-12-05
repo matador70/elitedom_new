@@ -72,26 +72,9 @@ export function StoreHeader({
     setSearchFocused(false);
     navigate(query ? `/catalog?q=${encodeURIComponent(query)}` : "/catalog");
   }
-  const navigation = (
-    <>
-      <Link to="/catalog">{ar ? "كل المنتجات" : "All products"}</Link>
-      {categories.map((category) => (
-        <Link
-          aria-current={
-            new URLSearchParams(location.search).get("category") ===
-            category.slug
-              ? "page"
-              : undefined
-          }
-          key={category.slug}
-          to={`/catalog?category=${encodeURIComponent(category.slug)}`}
-        >
-          {category.name}
-          <StoreIcon name="arrow" size={16} />
-        </Link>
-      ))}
-    </>
-  );
+  const selectedCategory = new URLSearchParams(location.search).get("category");
+  const isCatalog = location.pathname === "/catalog";
+  const closeMenu = () => setOpen(false);
   return (
     <>
       <header className="el-glass-header" data-testid="store-header">
@@ -186,22 +169,38 @@ export function StoreHeader({
         >
           <div className="el-glass-drawer__brand">
             <ElitedomBrand />
-            <ThemeToggle className="el-glass-control" locale={locale} />
+            <button className="el-menu-close" aria-label={ar ? "إغلاق القائمة" : "Close menu"} onClick={closeMenu} type="button">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
           </div>
-          <button
-            className="el-glass-close"
-            onClick={() => setOpen(false)}
-            type="button"
-          >
-            {ar ? "إغلاق القائمة" : "Close menu"} ×
-          </button>
-          <h2>{ar ? "تسوق حسب القسم" : "Shop by department"}</h2>
-          <nav aria-label={ar ? "قائمة التسوق" : "Shopping navigation"} onClick={() => setOpen(false)}>
-            {navigation}
-            <Link to="/account">{ar ? "حسابك" : "Your account"}</Link>
-            <Link to="/cart">{ar ? "سلتك" : "Your cart"}</Link>
+          <nav aria-label={ar ? "قائمة التسوق" : "Shopping navigation"}>
+            <div className="el-menu-section">
+              <h2>{ar ? "تسوق حسب القسم" : "Shop by department"}</h2>
+              <Link to="/catalog" onClick={closeMenu} aria-current={isCatalog && !selectedCategory ? "page" : undefined} className="el-menu-all">
+                <span>{ar ? "كل المنتجات" : "All products"}</span>
+                <StoreIcon name="chevron" size={16} className="el-menu-arrow" />
+              </Link>
+              {categories.map(category => (
+                <Link key={category.slug} to={`/catalog?category=${encodeURIComponent(category.slug)}`} onClick={closeMenu} aria-current={isCatalog && selectedCategory === category.slug ? "page" : undefined}>
+                  <span>{category.name}</span><StoreIcon name="chevron" size={16} className="el-menu-arrow" />
+                </Link>
+              ))}
+            </div>
+            <div className="el-menu-section">
+              <h2>{ar ? "مساحتك" : "Your space"}</h2>
+              <Link to="/account" onClick={closeMenu} aria-current={location.pathname === "/account" ? "page" : undefined}>
+                <StoreIcon name="account" size={20} className="el-menu-leading" /><span>{ar ? "حسابك" : "Your account"}</span><StoreIcon name="chevron" size={16} className="el-menu-arrow" />
+              </Link>
+              <Link to="/cart" onClick={closeMenu} aria-current={location.pathname === "/cart" ? "page" : undefined}>
+                <StoreIcon name="cart" size={20} className="el-menu-leading" /><span>{ar ? "سلتك" : "Your cart"}</span>
+                {count > 0 ? <span className="el-menu-count" aria-label={ar ? `${count} منتجات في السلة` : `${count} items in cart`}>{count}</span> : <StoreIcon name="chevron" size={16} className="el-menu-arrow" />}
+              </Link>
+            </div>
           </nav>
-          <p>{ar ? "الدفع عند الاستلام · مصر" : "Cash on delivery · Egypt"}</p>
+          <div className="el-menu-footer">
+            <ThemeToggle className="el-menu-theme" locale={locale} showLabel />
+            <p><StoreIcon name="cash" size={16} />{ar ? "الدفع عند الاستلام · مصر" : "Cash on delivery · Egypt"}</p>
+          </div>
         </GlassDrawer>
       ) : null}
     </>
