@@ -214,6 +214,8 @@ function SignIn({ locale, next }: { locale: "en" | "ar"; next: string }) {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [phoneMode, setPhoneMode] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const phone = isEgyptianPhone(identifier);
 
   async function finish(session: Awaited<ReturnType<typeof passwordLogin>>) {
@@ -224,7 +226,7 @@ function SignIn({ locale, next }: { locale: "en" | "ar"; next: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (!phone && !isEmail(identifier)) {
+    if (!phone && (phoneMode || !isEmail(identifier))) {
       setError(text.invalidIdentifier);
       return;
     }
@@ -269,12 +271,9 @@ function SignIn({ locale, next }: { locale: "en" | "ar"; next: string }) {
     <>
       <h2>{text.signInTitle}</h2>
       <p className="el-auth-card__intro">{text.signInCopy}</p>
-      <AuthProviderButton disabled={pending} locale={locale} onClick={() => void provider("google")} provider="google" />
-      <AuthProviderButton disabled={pending} locale={locale} onClick={() => void provider("apple")} provider="apple" />
-      <AuthSeparator label={text.or} />
-      <form className="el-auth-form" onSubmit={submit}>
-        <AuthField autoComplete="username" icon="mail" label={text.identifier} onChange={setIdentifier} placeholder={text.identifierPlaceholder} value={identifier} />
-        {phone ? <p className="el-auth-inline-note"><StoreIcon name="phone" size={14} />{text.phoneHint}</p> : (
+      <form ref={form} className="el-auth-form" onSubmit={submit}>
+        <AuthField autoComplete="username" icon={phoneMode ? "phone" : "mail"} label={phoneMode ? text.mobile : text.identifier} onChange={setIdentifier} placeholder={phoneMode ? text.mobilePlaceholder : text.identifierPlaceholder} type={phoneMode ? "tel" : "text"} value={identifier} />
+        {phone || phoneMode ? <p className="el-auth-inline-note"><StoreIcon name="phone" size={14} />{text.phoneHint}</p> : (
           <AuthField
             autoComplete="current-password"
             icon="lock"
@@ -289,8 +288,17 @@ function SignIn({ locale, next }: { locale: "en" | "ar"; next: string }) {
         )}
         <Link className="el-auth-link" to={authHref("/auth/forgot", next)}>{text.forgot}</Link>
         {error ? <p className="el-auth-error" role="alert">{error}</p> : null}
-        <button className="el-auth-primary" disabled={pending} type="submit">{pending ? "…" : phone ? text.sendCode : text.signIn}</button>
+        <button className="el-auth-primary" disabled={pending} type="submit">{pending ? "…" : phone || phoneMode ? text.sendCode : text.signIn}</button>
       </form>
+      <AuthSeparator label={text.or} />
+      <AuthProviderButton disabled={pending} locale={locale} onClick={() => void provider("google")} provider="google" />
+      <AuthProviderButton disabled={pending} locale={locale} onClick={() => void provider("apple")} provider="apple" />
+      <button className="el-auth-phone-option" type="button" disabled={pending} onClick={() => {
+        setIdentifier("");
+        setError("");
+        setPhoneMode(!phoneMode);
+        form.current?.querySelector("input")?.focus();
+      }}>{phoneMode ? (locale === "ar" ? "المتابعة بالبريد الإلكتروني" : "Continue with email") : (locale === "ar" ? "المتابعة برقم الموبايل" : "Continue with phone number")}</button>
       <p className="el-auth-switch">{text.newAccount} <Link to={authHref("/auth/create", next)}>{text.createLink}</Link></p>
       <p className="el-auth-legal">{text.terms}</p>
     </>

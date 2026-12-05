@@ -1,6 +1,8 @@
 import type { StoreLocale } from "@/components/store/StoreHeader";
 import { EGYPT_GOVERNORATES } from "@/lib/checkout-regions";
 export function DeliveryFields({
+  customer,
+  emailRequired,
   locale,
   governorate,
   onGovernorateChange,
@@ -8,6 +10,8 @@ export function DeliveryFields({
   errors,
   onFieldInput,
 }: {
+  emailRequired: boolean;
+  customer?: {name?: string; email?: string} | null;
   locale: StoreLocale;
   governorate: string;
   onGovernorateChange: (value: string) => void;
@@ -30,8 +34,7 @@ export function DeliveryFields({
       label: ar ? "رقم الموبايل" : "Mobile number",
       autoComplete: "tel",
       type: "tel",
-      pattern: "(?:[+]20|0)1[0125][0-9]{8}",
-      maxLength: 20,
+      maxLength: 30,
       required: true,
     },
     {
@@ -40,7 +43,7 @@ export function DeliveryFields({
       autoComplete: "email",
       type: "email",
       maxLength: 254,
-      required: true,
+      required: emailRequired,
     },
     {
       name: "area",
@@ -58,7 +61,7 @@ export function DeliveryFields({
     },
     {
       name: "notes",
-      label: ar ? "ملاحظات (اختياري)" : "Notes (optional)",
+      label: ar ? "ملاحظات" : "Notes",
       maxLength: 1000,
     },
   ];
@@ -68,12 +71,14 @@ export function DeliveryFields({
       onInput={(event) => onFieldInput((event.target as HTMLInputElement).name)}
     >
       {fields.map((field, index) => (
-        <div key={field.name}>
+        field.name === "notes" ? <details key={field.name}><summary>{ar ? "إضافة ملاحظات (اختياري)" : "Add delivery notes (optional)"}</summary><label>{field.label}<textarea name="notes" maxLength={1000}/></label></details> : <div key={field.name}>
           {index === 3 ? (
             <label>
               {ar ? "المحافظة" : "Governorate"}
               <select
                 name="governorate"
+                aria-invalid={Boolean(errors.governorate)}
+                aria-describedby={errors.governorate ? "error-governorate" : undefined}
                 autoComplete="address-level1"
                 value={governorate}
                 required
@@ -90,8 +95,9 @@ export function DeliveryFields({
               </select>
             </label>
           ) : null}
+          {index === 3 && errors.governorate ? <p id="error-governorate" className="el-v51-field-error">{errors.governorate}</p> : null}
           <label>
-            {field.label}
+            {field.label} {field.required ? (ar ? "(مطلوب)" : "(required)") : (ar ? "(اختياري)" : "(optional)")}
             <input
               name={field.name}
               autoComplete={field.autoComplete}
@@ -99,7 +105,8 @@ export function DeliveryFields({
               minLength={field.minLength}
               maxLength={field.maxLength}
               required={field.required}
-              pattern={field.pattern}
+              defaultValue={field.name === "email" ? customer?.email : field.name === "fullName" ? customer?.name : undefined}
+              placeholder={field.name === "phone" ? "01012345678" : undefined}
               dir={
                 field.name === "phone" || field.name === "email"
                   ? "ltr"

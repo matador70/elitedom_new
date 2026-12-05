@@ -5,6 +5,7 @@ const valid = {
   fullName: "Test Buyer",
   email: "buyer@example.com",
   phone: "01012345678",
+  governorate: "Cairo",
   area: "Cairo",
   street: "123 Test Street",
 };
@@ -48,4 +49,13 @@ test("Arabic errors provide Arabic recovery instructions", () => {
   );
   assert.match(result.phone, /[\u0600-\u06ff]/);
   assert.match(result.street, /[\u0600-\u06ff]/);
+});
+
+test("COD email is optional; electronic payment requires it", () => {
+  assert.deepEqual(validateDeliveryDetails({...valid, email:""}, "en"), {});
+  assert.ok(validateDeliveryDetails({...valid, email:""}, "en", true).email);
+});
+test("governorate required and Arabic phone digits accepted", () => {
+  assert.ok(validateDeliveryDetails({...valid, governorate:""}, "en").governorate);
+  assert.deepEqual(validateDeliveryDetails({...valid, phone:"٠١٠ ١٢٣٤٥٦٧٨"}, "ar"), {});
 });

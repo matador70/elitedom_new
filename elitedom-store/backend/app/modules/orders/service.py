@@ -33,7 +33,7 @@ from app.models import (
     SaleOrderLine,
 )
 from app.modules.auth.models import AuthIdentity
-from app.modules.orders.pricing import calculate_quote, cart_pricing
+from app.modules.orders.pricing import calculate_quote, cart_pricing, estimate_delivery_date
 from app.modules.orders.schemas import (
     AddToCartRequest,
     CartItemSchema,
@@ -287,9 +287,14 @@ class OrderService:
         if not cart or not cart.items:
             raise ResourceNotFoundError("Cart", self._cart_identifier(partner_id, session_id))
         products_by_id = await self._products_by_id(cart.items)
-        subtotal, _, _ = cart_pricing(cart, products_by_id)
+        subtotal, quantities, is_dropship = cart_pricing(cart, products_by_id)
         quote = calculate_quote(subtotal, governorate)
         quote.cart_id = cart.id
+        quote.estimated_delivery_date = estimate_delivery_date(
+            governorate,
+            get_settings().checkout_delivery_days,
+            not is_dropship and all(products_by_id[pid].stock_qty >= qty for pid, qty in quantities.items()),
+        )
         return quote
 
     async def _find_checkout_cart(

@@ -62,6 +62,7 @@ jobs:
           done
           curl -fsS "http://127.0.0.1:3103$PAGES_BASE" >/dev/null
           npm run test:browser
+          node scripts/verify-research-ux.mjs
           npm pack axe-core@4.10.3 --pack-destination "$RUNNER_TEMP"
           mkdir -p "$RUNNER_TEMP/elitedom-axe"
           tar -xzf "$RUNNER_TEMP/axe-core-4.10.3.tgz" -C "$RUNNER_TEMP/elitedom-axe"

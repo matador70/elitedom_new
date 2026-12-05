@@ -23,6 +23,8 @@ function checkoutPath(guestSessionId: string | null | undefined, session?: Custo
 }
 
 export type CheckoutQuote = {
+  cart_id: number;
+  estimated_delivery_date?: string | null;
   amount_subtotal: string;
   amount_shipping: string;
   amount_tax: string;
@@ -50,7 +52,7 @@ export async function fetchCheckoutQuote(
   });
   if (!response.ok) throw new ApiError("Could not calculate checkout totals.", response.status);
   const quote = await response.json() as CheckoutQuote;
-  if (quote.currency !== "EGP" || ![quote.amount_subtotal, quote.amount_shipping, quote.amount_tax, quote.amount_total].every(
+  if (!Number.isSafeInteger(quote.cart_id) || quote.cart_id < 1 || quote.currency !== "EGP" || ![quote.amount_subtotal, quote.amount_shipping, quote.amount_tax, quote.amount_total].every(
     (value) => typeof value === "string" && /^\d+(\.\d{1,2})?$/.test(value),
   )) throw new ApiError("Invalid checkout quote.", 502);
   return quote;
@@ -82,13 +84,14 @@ export async function submitRoutedCheckout(
       },
       body: JSON.stringify({
         customer_name: details.fullName,
-        customer_email: details.email,
+        customer_email: details.email || null,
         customer_mobile: details.phone,
         shipping_address: details.shippingAddress,
         shipping_governorate: details.governorate,
         payment_method: paymentMethod,
         use_loyalty_points: details.useLoyaltyPoints,
         expected_total: details.expectedTotal,
+        checkout_cart_id: details.checkoutCartId,
         notes: details.notes || null,
       }),
     });
@@ -104,7 +107,7 @@ export async function submitRoutedCheckout(
         detail?: string | { message?: string } | Array<{ loc?: Array<string | number> }>;
         message?: string;
       };
-      const fieldMap: Record<string, string> = { customer_name: "fullName", customer_email: "email", customer_mobile: "phone", shipping_address: "street" };
+      const fieldMap: Record<string, string> = { customer_name: "fullName", customer_email: "email", customer_mobile: "phone", shipping_address: "street", shipping_governorate: "governorate" };
       if (Array.isArray(payload.detail)) fieldNames = payload.detail.flatMap(item => { const name = String(item.loc?.at(-1) ?? ""); return fieldMap[name] ? [fieldMap[name]] : []; });
       message =
         (typeof payload.detail === "string" ? payload.detail : (!Array.isArray(payload.detail) ? payload.detail?.message : undefined)) ??

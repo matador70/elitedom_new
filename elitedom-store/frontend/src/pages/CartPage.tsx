@@ -4,7 +4,8 @@ import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreIcon } from "@/components/store/StoreIcon";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
-import { removeRemoteCartItem, updateRemoteCartItem } from "@/lib/api";
+import type { CartItem } from "@/types/store";
+import { addRemoteCartItem, mapRemoteCart, removeRemoteCartItem, updateRemoteCartItem } from "@/lib/api";
 import { restoreSession } from "@/lib/auth-session";
 import {
   cartItemCount,
@@ -73,7 +74,7 @@ const copy = {
 
 function formatEgp(value: number, locale: "en" | "ar") {
   return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", {
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(value);
 }
 
@@ -84,6 +85,7 @@ export function CartPage() {
   const [loading, setLoading] = useState(!clientEnv.staticPreview);
   const [error, setError] = useState(false);
   const [pendingItemId, setPendingItemId] = useState<number | null>(null);
+  const [lastRemoved, setLastRemoved] = useState<CartItem | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const text = copy[locale];
 
@@ -161,6 +163,27 @@ export function CartPage() {
     }
   }
 
+  async function undoRemoval() {
+    if (!snapshot || !lastRemoved || pendingItemId !== null) return;
+    setPendingItemId(-1); setMutationError(null);
+    try {
+      if (clientEnv.staticPreview) {
+        const current = readPreviewCart().find(item => item.product.id === lastRemoved.product.id)?.quantity ?? 0;
+        changePreviewCart(lastRemoved.product.id, current + lastRemoved.quantity);
+        setSnapshot({...snapshot, items:readPreviewCart()});
+      } else {
+        const serverCart = await addRemoteCartItem({productId:lastRemoved.product.id, quantity:lastRemoved.quantity}, snapshot.sessionId, snapshot.session);
+        const known = new Map([...snapshot.items, lastRemoved].map(item => [item.product.id, item.product]));
+        const items = mapRemoteCart(serverCart).map(item => {
+          const product = known.get(item.product.id);
+          return product ? {...item, product:{...product, name:item.product.name, priceEgp:item.product.priceEgp}} : item;
+        });
+        setSnapshot({...snapshot, items});
+      }
+      setLastRemoved(null);
+      window.dispatchEvent(new CustomEvent("elitedom:cart-updated"));
+    } catch { setMutationError(text.mutationError); } finally { setPendingItemId(null); }
+  }
   async function removeItem(itemId: number | undefined) {
     if (!snapshot || pendingItemId !== null || !itemId) return;
     const previousSnapshot = snapshot;
@@ -183,6 +206,7 @@ export function CartPage() {
           snapshot.sessionId,
           snapshot.session,
         );
+      setLastRemoved(previousSnapshot.items.find(item => item.serverItemId === itemId) ?? null);
       window.dispatchEvent(new CustomEvent("elitedom:cart-updated"));
     } catch {
       setSnapshot(previousSnapshot);
@@ -202,6 +226,8 @@ export function CartPage() {
         <StoreHeader locale={locale} onLocaleChange={setLocale} />
         <main id="store-main" tabIndex={-1} className="el-v51-main">
           <h1>{text.title}</h1>
+          {lastRemoved ? <div className="el-ux-compare-bar" role="status"><span>{locale === "ar" ? "تم حذف المنتج" : "Item removed"}: <b dir="auto">{lastRemoved.product.name}</b></span><button className="el-ux-secondary" type="button" disabled={pendingItemId !== null} onClick={() => void undoRemoval()}>{locale === "ar" ? "تراجع" : "Undo"}</button></div> : null}
+          {mutationError ? <p role="alert">{mutationError}</p> : null}
           {loading ? (
             <p role="status">{text.loading}</p>
           ) : error ? (
@@ -318,7 +344,7 @@ export function CartPage() {
                       </div>
                     </article>
                   ))}
-                  {mutationError ? <p role="alert">{mutationError}</p> : null}
+
                   <Link
                     className="el-v51-button el-v51-button--secondary"
                     to="/catalog"

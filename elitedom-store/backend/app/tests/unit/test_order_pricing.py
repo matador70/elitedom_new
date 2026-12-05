@@ -55,3 +55,14 @@ def test_dropship_cart_does_not_require_local_stock() -> None:
 def test_missing_or_inactive_product_is_rejected(products: dict[int, ProductTemplate]) -> None:
     with pytest.raises(ResourceNotFoundError):
         cart_pricing(cart(1), products)
+
+
+def test_delivery_estimate_requires_a_configured_region_and_ready_stock():
+    from datetime import date
+
+    from app.modules.orders.pricing import estimate_delivery_date
+
+    today = date(2026, 12, 5)
+    assert estimate_delivery_date("Cairo", {"Cairo": 2}, True, today) == date(2026, 12, 7)
+    assert estimate_delivery_date("Cairo", {}, True, today) is None
+    assert estimate_delivery_date("Cairo", {"Cairo": 2}, False, today) is None

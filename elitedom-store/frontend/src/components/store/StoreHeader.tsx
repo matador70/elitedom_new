@@ -8,6 +8,9 @@ import { useStoreCategories } from "@/hooks/useStoreCategories";
 import { restoreSession } from "@/lib/auth-session";
 import { loadGuestCart } from "@/lib/cart-data";
 import { clientEnv } from "@/lib/env";
+import { fetchRichCatalogPage } from "@/lib/catalog-api";
+import { normalizeSearchQuery } from "@/lib/search-ux";
+import type { Product } from "@/types/store";
 import { readPreviewCart } from "@/lib/preview-cart";
 export type StoreLocale = "en" | "ar";
 export function StoreHeader({
@@ -43,11 +46,30 @@ export function StoreHeader({
       window.removeEventListener("elitedom:cart-updated", refresh);
     };
   }, [locale]);
+  const [searchInput, setSearchInput] = useState({ key: "", value: "" });
+  const routeKey = location.key;
+  const currentQuery = searchInput.key === routeKey ? searchInput.value : new URLSearchParams(location.search).get("q") ?? "";
+  const [suggestions, setSuggestions] = useState<{query: string; locale: StoreLocale; products: Product[]} | null>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+  useEffect(() => {
+    const query = normalizeSearchQuery(currentQuery);
+    if (!searchFocused || query.length < 2) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void fetchRichCatalogPage({locale, query, limit: 5}).then(result => {
+        if (active) setSuggestions({query, locale, products: result.products});
+      }).catch(() => { if (active) setSuggestions(null); });
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [currentQuery, locale, searchFocused]);
+  const matches = searchFocused && suggestions?.query === normalizeSearchQuery(currentQuery) && suggestions.locale === locale ? suggestions.products : [];
+  const categoryMatches = searchFocused && currentQuery.trim().length >= 2 ? categories.filter(category => [category.slug,category.name].some(value => value.toLowerCase().includes(normalizeSearchQuery(currentQuery).toLowerCase()) || value.toLowerCase().includes(currentQuery.trim().toLowerCase()))).slice(0,3) : [];
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = String(
       new FormData(event.currentTarget).get("q") ?? "",
     ).trim();
+    setSearchFocused(false);
     navigate(query ? `/catalog?q=${encodeURIComponent(query)}` : "/catalog");
   }
   const navigation = (
@@ -93,30 +115,9 @@ export function StoreHeader({
           >
             <ElitedomBrand />
           </Link>
-          <form
-            key={location.search}
-            className="el-glass-search"
-            onSubmit={search}
-            role="search"
-          >
-            <StoreIcon name="search" size={20} />
-            <input
-              name="q"
-              defaultValue={new URLSearchParams(location.search).get("q") ?? ""}
-              aria-label={
-                ar
-                  ? "ابحث عن منتج أو ماركة"
-                  : "Search products, brands or models"
-              }
-              placeholder={
-                ar
-                  ? "ابحث عن منتج أو ماركة"
-                  : "Search products, brands or models"
-              }
-              type="search"
-            />
-            <button type="submit">{ar ? "بحث" : "Search"}</button>
-          </form>
+          <nav className="el-glass-nav" aria-label={ar ? "الأقسام" : "Departments"}>
+            {categories.slice(0, 5).map(category => <Link key={category.slug} to={`/catalog?category=${encodeURIComponent(category.slug)}`} aria-current={new URLSearchParams(location.search).get("category") === category.slug ? "page" : undefined}>{category.name}</Link>)}
+          </nav>
           <div className="el-glass-header__actions">
             <button
               className="el-glass-control el-glass-locale"
@@ -145,13 +146,36 @@ export function StoreHeader({
               ) : null}
             </Link>
           </div>
+          <form
+            key={location.search}
+            className="el-glass-search"
+            onSubmit={search}
+            role="search"
+            onFocus={() => setSearchFocused(true)}
+            onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false); }}
+            onKeyDown={event => { if (event.key === "Escape") setSearchFocused(false); }}
+          >
+            <button className="el-search-submit" type="submit" aria-label={ar ? "بحث" : "Search"}><StoreIcon name="search" size={20} /></button>
+            <input
+              name="q"
+              value={currentQuery}
+              onChange={event => {setSearchInput({key: routeKey, value: event.target.value}); setSearchFocused(true);}}
+              autoComplete="off"
+              aria-label={
+                ar
+                  ? "ابحث عن منتج أو ماركة"
+                  : "Search products, brands or models"
+              }
+              placeholder={
+                ar
+                  ? "ابحث عن منتج أو ماركة"
+                  : "Search products, brands or models"
+              }
+              type="search"
+            />
+            {matches.length > 0 || categoryMatches.length > 0 ? <div className="el-ux-suggestions" aria-label={ar ? "اقتراحات البحث" : "Search suggestions"}><p role="status">{ar ? "اقتراحات المنتجات" : "Suggested products"}</p>{categoryMatches.map(category => <Link key={category.slug} to={`/catalog?category=${encodeURIComponent(category.slug)}`} onClick={() => setSearchFocused(false)}>{category.name} · {ar ? "قسم" : "Category"}</Link>)}{matches.map(product => <Link key={product.id} to={`/products/${encodeURIComponent(product.id)}`} onClick={() => setSearchFocused(false)} dir="auto">{product.name}</Link>)}</div> : null}
+          </form>
         </div>
-        <nav
-          className="el-glass-nav"
-          aria-label={ar ? "الأقسام" : "Departments"}
-        >
-          {navigation}
-        </nav>
       </header>
       {open ? (
         <GlassDrawer
@@ -174,6 +198,7 @@ export function StoreHeader({
           <h2>{ar ? "تسوق حسب القسم" : "Shop by department"}</h2>
           <nav aria-label={ar ? "قائمة التسوق" : "Shopping navigation"} onClick={() => setOpen(false)}>
             {navigation}
+            <Link to="/account">{ar ? "حسابك" : "Your account"}</Link>
             <Link to="/cart">{ar ? "سلتك" : "Your cart"}</Link>
           </nav>
           <p>{ar ? "الدفع عند الاستلام · مصر" : "Cash on delivery · Egypt"}</p>
