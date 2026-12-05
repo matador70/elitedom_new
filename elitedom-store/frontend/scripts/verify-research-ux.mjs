@@ -34,9 +34,9 @@ try {
     assert.equal(await quick.evaluate(el=>document.activeElement===el),true);
     await quick.click();
     await drawer.getByRole("link",{name:ar?"عرض السلة":"View cart"}).click();
-    await page.getByRole("button",{name:ar?/حذف/:/Remove/}).first().click();
+    await page.getByRole("button",{name:ar?/إزالة/:/Remove/}).first().click();
     await page.getByRole("button",{name:ar?"تراجع":"Undo",exact:true}).click();
-    await page.getByRole("button",{name:ar?/حذف/:/Remove/}).first().waitFor();
+    await page.getByRole("button",{name:ar?/إزالة/:/Remove/}).first().waitFor();
     assert.deepEqual(errors, []);
     console.log("PASS",locale,theme,width);
     await context.close();

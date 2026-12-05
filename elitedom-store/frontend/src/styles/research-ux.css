@@ -25,3 +25,6 @@
 @media (prefers-reduced-motion:reduce) {
   :is(.el-ux-primary,.el-ux-secondary,.el-ux-suggestions,.el-ux-compare-bar) { animation:none; transition:none; }
 }
+#quick-cart { inset-inline-start:auto; inset-inline-end:12px; }
+:root[dir="rtl"] #quick-cart { inset-inline-start:12px; inset-inline-end:auto; }
+#quick-cart .el-product-media { max-height:240px; }
