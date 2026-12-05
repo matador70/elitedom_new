@@ -15,8 +15,8 @@ function source(relativePath) {
 }
 
 const pages = [
-  { node: "45:2972", name: "V5.1 Home / EN", file: "src/pages/HomePage.tsx", signatures: ["el-glass-intro", "el-glass-departments", "el-glass-products", "ProductCard", "StoreFooter"] },
-  { node: "45:3657", name: "V5.1 Home / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["useStoreLocale", "locale === \"ar\"", "StoreHeader"] },
+  { node: "89:6628", name: "V8 Home / EN", file: "src/pages/HomePage.tsx", signatures: ["el-v8-hero", "ProductShowcase", "el-glass-departments", "el-glass-products", "ProductCard", "StoreFooter"] },
+  { node: "89:6853", name: "V8 Home / AR RTL", file: "src/pages/HomePage.tsx", signatures: ["useStoreLocale", "locale === \"ar\"", "StoreHeader"] },
   { node: "37:207", name: "Catalog / Final / EN", file: "src/pages/CatalogPage.tsx", signatures: ["el-v51-catalog-intro", "el-v51-catalog-toolbar", "GlassDrawer", "el-v51-catalog-grid"] },
   { node: "157:259", name: "Catalog / States / Results / EN", file: "src/pages/CatalogPage.tsx", signatures: ["status: \"loading\"", "status: \"error\"", "visibleProducts.length === 0", "resetFilters"] },
   { node: "38:39", name: "PDP / Final / EN", file: "src/pages/ProductDetailPage.tsx", signatures: ["el-v51-product", "ProductMedia", "el-v51-specs", "canPurchase"] },
