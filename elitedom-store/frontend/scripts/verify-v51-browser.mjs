@@ -41,7 +41,7 @@ try {
         await page
           .locator(".el-product-media img")
           .evaluateAll((images) =>
-            Promise.all(images.map((image) => image.decode())),
+            Promise.all(images.map((image) => { image.loading = "eager"; return image.decode(); })),
           );
         assert.equal(
           await page
@@ -76,6 +76,11 @@ try {
           );
         }
         await check("home");
+        assert.equal(await page.locator(".el-v8-showcase-item").count(), 2);
+        assert.equal(await page.locator(".el-v8-departments > a").count(), 6);
+        assert.equal(await page.locator("#featured-products [data-testid=product-card]").count(), 4);
+        assert.ok(await page.locator(".el-v8-hero").evaluate((el) => el.getBoundingClientRect().height < 450), "Hero height is bounded");
+        assert.ok(await page.locator(".el-v8-showcase img").evaluateAll((images) => images.every((image) => image.naturalWidth > 0)), "Hero assets loaded");
         const top = await page
           .getByTestId("product-card")
           .first()

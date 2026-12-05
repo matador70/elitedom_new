@@ -43,6 +43,7 @@ export function ProductCard({ product, locale }: ProductCardProps) {
           }
         />
       </Link>
+      <p className="el-v51-card__brand" dir="auto">{product.brand}</p>
       <h3 dir="auto">
         <Link to={`/products/${encodeURIComponent(product.id)}`}>
           {product.name}
