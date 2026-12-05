@@ -49,7 +49,7 @@ export function ProductCard({ product, locale }: ProductCardProps) {
           {product.name}
         </Link>
       </h3>
-      <strong className="el-v51-card__price">
+      <strong className="el-v51-card__price" data-preview={pending ? "true" : undefined}>
         {pending
           ? ar
             ? "السعر قيد التحديد"

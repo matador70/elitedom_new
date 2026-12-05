@@ -76,11 +76,10 @@ try {
           );
         }
         await check("home");
-        assert.equal(await page.locator(".el-v8-showcase-item").count(), 2);
-        assert.equal(await page.locator(".el-v8-departments > a").count(), 6);
-        assert.equal(await page.locator("#featured-products [data-testid=product-card]").count(), 4);
+        assert.equal(await page.locator(".el-v8-departments > a").count(), 8);
+        assert.equal(await page.locator("#featured-products [data-testid=product-card]").count(), 8);
         assert.ok(await page.locator(".el-v8-hero").evaluate((el) => el.getBoundingClientRect().height < 450), "Hero height is bounded");
-        assert.ok(await page.locator(".el-v8-showcase img").evaluateAll((images) => images.every((image) => image.naturalWidth > 0)), "Hero assets loaded");
+        assert.equal(await page.locator(".el-v8-departments svg").count(), 8);
         const top = await page
           .getByTestId("product-card")
           .first()

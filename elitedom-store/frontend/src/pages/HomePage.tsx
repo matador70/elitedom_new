@@ -2,9 +2,8 @@ import { useStoreSeo } from "@/lib/store-seo";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ProductCard } from "@/components/store/ProductCard";
-import { ProductMedia } from "@/components/store/ProductMedia";
 import { StoreFooter } from "@/components/store/StoreFooter";
-import { StoreHeader, type StoreLocale } from "@/components/store/StoreHeader";
+import { StoreHeader } from "@/components/store/StoreHeader";
 import { StoreIcon } from "@/components/store/StoreIcon";
 import { useStoreLocale } from "@/hooks/useStoreLocale";
 import { useStoreCategories } from "@/hooks/useStoreCategories";
@@ -14,40 +13,25 @@ import { PREVIEW_PRODUCTS } from "@/lib/preview-catalog";
 import type { Product } from "@/types/store";
 import "@/styles/storefront.css";
 
-const departmentOrder = ["keyboards", "mice", "audio", "gaming", "charging", "storage"];
+const departmentOrder = ["keyboards", "mice", "audio", "gaming", "charging", "storage", "hubs", "power"];
 
 function categoryUrl(category: string) {
   return `/catalog?category=${encodeURIComponent(category)}`;
 }
 
-function ProductShowcase({ products, locale }: { products: Product[]; locale: StoreLocale }) {
-  const ar = locale === "ar";
-  // Use the actual catalog rather than promoting hardcoded SKUs in production.
-  const spotlight = [
-    products.find((product) => product.category === "keyboards" && product.image),
-    products.find((product) => product.category === "audio" && product.image),
-    ...products.filter((product) => product.image),
-  ].filter((product): product is Product => Boolean(product));
-  const unique = spotlight.filter((product, index) => spotlight.findIndex((item) => item.id === product.id) === index).slice(0, 2);
-  if (!unique.length) return (
-    <div className="el-v8-showcase-empty">
-      <StoreIcon name="package" size={44} />
-      <span>{ar ? "استكشف الأقسام والمنتجات" : "Explore departments and products"}</span>
-    </div>
-  );
-  return (
-    <div className="el-v8-showcase">
-      {unique.map((product) => (
-        <Link key={product.id} className="el-v8-showcase-item" to={`/products/${encodeURIComponent(product.id)}`} aria-label={product.name}>
-          <ProductMedia src={product.image} alt={product.name} locale={locale} eager />
-          <div className="el-v8-showcase-caption">
-            <strong dir="auto">{product.name}</strong>
-            <span dir="auto">{product.brand}</span>
-          </div>
-        </Link>
-      ))}
-    </div>
-  );
+// Department illustrations are generic navigation symbols, not product photography.
+function DepartmentIcon({ slug }: { slug: string }) {
+  const shapes: Record<string, React.ReactNode> = {
+    keyboards: <><rect x="6" y="13" width="52" height="38" rx="4"/><path d="M13 22h5m4 0h5m4 0h5m4 0h5m4 0h2M13 30h5m4 0h5m4 0h5m4 0h5m4 0h2M13 38h5m4 0h5m4 0h5m4 0h5m4 0h2M20 44h24"/></>,
+    mice: <><rect x="15" y="6" width="34" height="52" rx="17"/><path d="M15 28h34M32 6v22"/><rect x="29" y="13" width="6" height="11" rx="3"/></>,
+    audio: <><path d="M8 32v-4a24 24 0 0 1 48 0v4"/><rect x="8" y="30" width="13" height="24" rx="5"/><rect x="43" y="30" width="13" height="24" rx="5"/><path d="M21 15c7-5 15-5 22 0"/></>,
+    gaming: <><path d="M20 18h24c7 0 10 4 12 11l4 15c2 9-6 13-12 6l-7-8H23l-7 8C10 57 2 53 4 44l4-15c2-7 5-11 12-11Z"/><path d="M17 27v14m-7-7h14"/><circle cx="44" cy="29" r="2"/><circle cx="51" cy="36" r="2"/></>,
+    charging: <><rect x="17" y="18" width="30" height="35" rx="5"/><path d="M25 18V7m14 11V7M28 53v5m8-5v5M34 25l-8 11h8l-4 10"/></>,
+    storage: <><rect x="9" y="15" width="46" height="34" rx="4"/><path d="M15 41h34M19 21v6m26-6v6M44 45v4M48 45v4"/></>,
+    hubs: <><rect x="8" y="19" width="36" height="26" rx="4"/><path d="M44 32h4a9 9 0 0 0 9-9v-4M53 11h8v8h-8zM15 26h8m-8 6h8m-8 6h8M29 26h8m-8 6h8m-8 6h8"/></>,
+    power: <><rect x="17" y="8" width="30" height="48" rx="5"/><path d="M27 8V5h10v3M34 20l-8 12h8l-4 12"/><path d="M24 49h2m5 0h2m5 0h2"/></>,
+  };
+  return <svg aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{shapes[slug] ?? <><rect x="10" y="10" width="44" height="44" rx="5"/><path d="M10 24h44M24 24v30"/></>}</svg>;
 }
 
 export function HomePage() {
@@ -57,7 +41,7 @@ export function HomePage() {
   const [status, setStatus] = useState(clientEnv.staticPreview ? "ready" : "loading");
   const [retry, setRetry] = useState(0);
   const ar = locale === "ar";
-  useStoreSeo("/", ar ? "كل احتياجاتك التقنية" : "Everyday technology");
+  useStoreSeo("/", ar ? "إكسسوارات الكمبيوتر والجيمينج" : "Computer & gaming accessories");
   useEffect(() => {
     if (clientEnv.staticPreview) return;
     let active = true;
@@ -79,9 +63,8 @@ export function HomePage() {
       return index === -1 ? departmentOrder.length : index;
     };
     return rank(a.slug) - rank(b.slug);
-  }).slice(0, 6);
+  }).slice(0, 8);
   const orderedProducts = [...products].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
-  const categoryLink = (slug: string) => categories.some((category) => category.slug === slug) ? categoryUrl(slug) : "/catalog";
 
   return (
     <div className="el-storefront el-glass-home el-v8-home" data-node-id="89:6628">
@@ -90,20 +73,11 @@ export function HomePage() {
         <main id="store-main" tabIndex={-1} className="el-glass-home__main">
           <section className="el-glass-intro el-v8-hero">
             <div className="el-v8-hero-copy">
-              <p className="el-v8-eyebrow">{ar ? "اختيارات تقنية لكل يوم" : "The everyday tech edit"}</p>
-              <h1>{ar ? <>أجهزتك.<br />يومك بشكل أفضل.</> : <>Good gear.<br />Better every day.</>}</h1>
-              <p className="el-v8-hero-description">{ar ? "كل اللي محتاجه لمكتبك وشغلك." : "Build your desk around the things you actually use."}</p>
+              <h1>{ar ? "إكسسوارات الكمبيوتر والجيمينج" : "Computer & gaming accessories"}</h1>
+              <p className="el-v8-hero-description">{ar ? "كيبوردات، ماوسات، سماعات ومستلزمات الكمبيوتر." : "Keyboards, mice, audio and essentials for your setup."}</p>
             </div>
-            <ProductShowcase products={products} locale={locale} />
-            <div className="el-v8-hero-actions">
-              <Link className="el-v8-primary" to="/catalog">{ar ? "استكشف المنتجات" : "Explore products"}</Link>
-              <Link className="el-v8-secondary" to="/catalog?filters=1">{ar ? "كل الأقسام" : "Browse categories"} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
-            </div>
+            <Link className="el-v8-primary" to="/catalog">{ar ? "تسوق كل المنتجات" : "Shop all products"} <span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
           </section>
-          <div className="el-glass-reassurance">
-            <span><StoreIcon name="delivery" size={18} />{ar ? "تفاصيل الشحن عند إتمام الطلب" : "Delivery calculated at checkout"}</span>
-            <span><StoreIcon name="shield" size={18} />{ar ? "الضمان حسب المنتج" : "Product-specific warranty"}</span>
-          </div>
           {orderedCategories.length ? (
             <section className="el-glass-departments">
               <div className="el-glass-section-title">
@@ -113,7 +87,7 @@ export function HomePage() {
               <div className="el-v8-departments">
                 {orderedCategories.map((item) => (
                   <Link key={item.slug} to={categoryUrl(item.slug)}>
-                    <ProductMedia src={item.image} alt={item.name} locale={locale} />
+                    <DepartmentIcon slug={item.slug} />
                     <span>{item.name}</span>
                   </Link>
                 ))}
@@ -122,7 +96,7 @@ export function HomePage() {
           ) : null}
           <section id="featured-products">
             <div className="el-glass-section-title">
-              <h2>{ar ? "اختيارات مميزة" : "Featured products"}</h2>
+              <h2>{ar ? "تصفح المنتجات" : "Explore products"}</h2>
               <Link to="/catalog">{ar ? "عرض الكل" : "View all"}</Link>
             </div>
             {status === "loading" ? (
@@ -134,55 +108,17 @@ export function HomePage() {
               </div>
             ) : products.length ? (
               <div className="el-glass-products">
-                {orderedProducts.slice(0, 4).map((product) => (
+                {orderedProducts.map((product) => (
                   <ProductCard key={product.id} product={product} locale={locale} />
                 ))}
               </div>
             ) : <p>{ar ? "لا توجد منتجات متاحة حاليًا" : "No products available yet."}</p>}
           </section>
-          <section className="el-v8-editorial" aria-label={ar ? "تسوق حسب احتياجك" : "Shop by need"}>
-            <article>
-              <span>{ar ? "مستلزمات المكتب" : "Desk essentials"}</span>
-              <h2>{ar ? "مستلزمات المكتب والجيمينج" : "Everything for your workspace."}</h2>
-              <p>{ar ? "كيبوردات، ماوسات وسماعات" : "Small upgrades for a better day."}</p>
-              <Link className="el-v8-tertiary" to={categoryLink("keyboards")}>{ar ? "تصفح" : "Shop keyboards"}</Link>
-            </article>
-            <article>
-              <span>{ar ? "الشحن والتخزين" : "Charging & storage"}</span>
-              <h2>{ar ? "طاقة وتخزين ليومك" : "Power up. Store more."}</h2>
-              <p>{ar ? "حلول عملية للجامعة والشغل" : "Browse chargers, power banks and storage."}</p>
-              <Link className="el-v8-tertiary" to={categoryLink("charging")}>{ar ? "تصفح" : "Browse charging"}</Link>
-            </article>
-          </section>
-          <section>
-            <div className="el-glass-section-title">
-              <h2>{ar ? "اختار التقنية المناسبة" : "Find what you need, faster"}</h2>
-              <Link to="/catalog?filters=1">{ar ? "اكتشف" : "Explore"}</Link>
-            </div>
-            <div className="el-v8-guide">
-              <Link to="/catalog?filters=1">
-                <span>{ar ? "تسوق بسهولة" : "Discover"}</span>
-                <h3>{ar ? "اختار حسب استخدامك" : "Shop by what matters."}</h3>
-                <p>{ar ? "استخدم التصنيفات والفلاتر للوصول للمنتج المناسب." : "Find gaming gear, desk essentials, charging and storage using catalog filters."}</p>
-              </Link>
-              <Link to="/information/delivery">
-                <span>{ar ? "معلومات واضحة" : "Decide"}</span>
-                <h3>{ar ? "اعرف التفاصيل قبل ما تشتري" : "Know before you buy."}</h3>
-                <p>{ar ? "راجع تفاصيل الشحن والضمان قبل الطلب." : "Review delivery and warranty information before placing an order."}</p>
-              </Link>
-            </div>
-          </section>
-          {status === "ready" && orderedProducts.length > 4 ? (
-            <section>
-              <div className="el-glass-section-title">
-                <h2>{ar ? "اكتشف منتجات أكثر" : "More to explore"}</h2>
-                <Link to="/catalog">{ar ? "عرض الكل" : "View all"}</Link>
-              </div>
-              <div className="el-glass-products">
-                {orderedProducts.slice(4, 8).map((product) => <ProductCard key={product.id} product={product} locale={locale} />)}
-              </div>
-            </section>
-          ) : null}
+          <div className="el-retail-service" aria-label={ar ? "معلومات المتجر" : "Store information"}>
+            <Link to="/information/delivery"><StoreIcon name="delivery" size={22}/><span>{ar ? "الشحن والضمان" : "Delivery & warranty"}</span><span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
+            <Link to="/information/returns"><StoreIcon name="returns" size={22}/><span>{ar ? "سياسة الاسترجاع" : "Returns policy"}</span><span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
+            <Link to="/information/support"><StoreIcon name="mail" size={22}/><span>{ar ? "خدمة العملاء" : "Customer support"}</span><span aria-hidden="true">{ar ? "←" : "→"}</span></Link>
+          </div>
         </main>
         <StoreFooter locale={locale} />
       </div>
